@@ -170,6 +170,182 @@
         }
       });
     });
+
+    document.querySelectorAll(".pricing-cta").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (state.session) {
+          showView("workbench");
+        } else {
+          enterGuestWorkspace();
+        }
+      });
+    });
+
+    initObsidianCanvas();
+    initScrollChoreography();
+  }
+
+  function initObsidianCanvas() {
+    const canvas = $("heroObsidianCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let rafId = null;
+    let width = 0;
+    let height = 0;
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = Math.max(1, rect.width);
+      height = Math.max(1, rect.height);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawFrame(ts) {
+      const t = (ts || 0) * 0.00045;
+      ctx.clearRect(0, 0, width, height);
+
+      // Subtle 3D isometric obsidian wireframe prism on right half
+      const cx = width * 0.72;
+      const cy = height * 0.46;
+      const rx = Math.min(width, height) * 0.24;
+      const ry = rx * 0.44;
+      const layers = 4;
+
+      for (let i = 0; i < layers; i++) {
+        const phase = t + i * 0.55;
+        const yOff = (i - 1.5) * 34 + Math.sin(phase) * 7;
+        const scale = 1 - i * 0.1;
+        const a = rx * scale;
+        const b = ry * scale;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + yOff - b);
+        ctx.lineTo(cx + a, cy + yOff);
+        ctx.lineTo(cx, cy + yOff + b);
+        ctx.lineTo(cx - a, cy + yOff);
+        ctx.closePath();
+        ctx.strokeStyle = i === 1 ? "rgba(56, 189, 248, 0.26)" : "rgba(148, 163, 184, 0.14)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      if (!reducedMotion) {
+        rafId = requestAnimationFrame(drawFrame);
+      }
+    }
+
+    resize();
+    window.addEventListener("resize", resize, { passive: true });
+    drawFrame(0);
+    if (!reducedMotion && !rafId) {
+      rafId = requestAnimationFrame(drawFrame);
+    }
+  }
+
+  function initScrollChoreography() {
+    const track = $("scroll-choreography");
+    const termFile = $("choreoTermFile");
+    const termStatus = $("choreoTermStatus");
+    const termBody = $("choreoTermBody");
+    const progressFill = $("choreoProgressFill");
+    const buttons = Array.from(document.querySelectorAll(".choreo-stage-btn"));
+    if (!track || !termBody || buttons.length === 0) return;
+
+    const STAGES = [
+      {
+        file: "stage_01_intake.log",
+        badge: "STAGE 01 / 04",
+        body: [
+          "$ vibecheck intake --zip vibe-app.zip",
+          "[OK] Magic bytes verified (PK\\x03\\x04)",
+          "[OK] Zip-slip & symlink check passed (0 violations)",
+          "[OK] Bomb caps: 14 files / 82 KB (< 1 GB limit)",
+          "[SAFE] Workspace isolated in temp dir — 0 untrusted executions",
+        ].join("\n"),
+      },
+      {
+        file: "stage_02_static_hygiene.json",
+        badge: "STAGE 02 / 04",
+        body: [
+          "1. [CRITICAL] VIBE-SEC-KEY (app.js:3)",
+          "   Evidence : const STRIPE = \"sk-live-****89ab\"",
+          "2. [HIGH]     VIBE-CFG-DEBUG (server.py:18)",
+          "   Evidence : app.run(debug=True)",
+          "3. [LOW]      VIBE-HYG-AUTH (code_hygiene • auth.py:9)",
+          "   Bloat    : Hand-rolled hashlib.md5 password helper",
+          "   Library  : Replace with passlib / argon2-cffi",
+        ].join("\n"),
+      },
+      {
+        file: "stage_03_repair_prompt.md",
+        badge: "STAGE 03 / 04",
+        body: [
+          "## 2. Target Vulnerabilities to Remediate",
+          "- Rotate exposed key `sk-live-****89ab` -> `process.env.STRIPE_KEY`",
+          "- Gate `DEBUG` via `os.getenv(\"DEBUG\") == \"true\"`",
+          "",
+          "## 3. Code Hygiene & Library Refactoring (Optional)",
+          "- [auth.py:9] Refactor `hashlib.md5` -> `argon2.hash(pwd)`",
+          "[BOUNDED] 6.4 KB / 32 KiB UTF-8 • Prompt-injection fenced",
+        ].join("\n"),
+      },
+      {
+        file: "stage_04_rescan_diff.json",
+        badge: "STAGE 04 / 04",
+        body: [
+          "Rescan Delta Summary:",
+          "  resolved_by_checks : 3",
+          "  still_present      : 0",
+          "  new                : 0",
+          "  not_verified       : 0",
+          "",
+          "Honesty Disclosure: Clean scan != 100% secure.",
+          "Static + AST checks prove pattern resolution, not business logic.",
+        ].join("\n"),
+      },
+    ];
+
+    let activeIdx = -1;
+    function setStage(idx, pct) {
+      const clamped = Math.max(0, Math.min(STAGES.length - 1, idx));
+      if (progressFill && typeof pct === "number") {
+        progressFill.style.width = `${Math.max(12, Math.min(100, pct))}%`;
+      }
+      if (clamped === activeIdx) return;
+      activeIdx = clamped;
+      const st = STAGES[clamped];
+      buttons.forEach((b, i) => b.classList.toggle("active", i === clamped));
+      if (termFile) termFile.textContent = st.file;
+      if (termStatus) termStatus.textContent = st.badge;
+      termBody.textContent = st.body;
+    }
+
+    buttons.forEach((btn, i) => {
+      btn.addEventListener("click", () => setStage(i, ((i + 1) / STAGES.length) * 100));
+    });
+
+    let ticking = false;
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        const rect = track.getBoundingClientRect();
+        const scrollable = Math.max(1, track.offsetHeight - window.innerHeight);
+        const progress = Math.max(0, Math.min(1, -rect.top / scrollable));
+        const stageIdx = Math.min(STAGES.length - 1, Math.floor(progress * STAGES.length));
+        setStage(stageIdx, Math.max(25, progress * 100));
+      });
+    }
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    setStage(0, 25);
   }
 
   // --- Auth & Session Management ---

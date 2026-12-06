@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" fill="none">
+  <rect width="1440" height="900" fill="#090A0F"/>
+  <defs>
+    <radialGradient id="obsidianGlow" cx="72%" cy="32%" r="55%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.14"/>
+      <stop offset="55%" stop-color="#0F172A" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#090A0F" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="hairlineGrid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#1E2433" stroke-width="0.75" stroke-opacity="0.55"/>
+    </pattern>
+  </defs>
+  <rect width="1440" height="900" fill="url(#hairlineGrid)"/>
+  <rect width="1440" height="900" fill="url(#obsidianGlow)"/>
+  <g stroke="#2B3447" stroke-width="1" stroke-opacity="0.65">
+    <polygon points="960,140 1220,260 1220,560 960,680 700,560 700,260"/>
+    <polygon points="960,210 1150,298 1150,522 960,610 770,522 770,298" stroke="#38BDF8" stroke-opacity="0.22"/>
+    <line x1="960" y1="140" x2="960" y2="680"/>
+    <line x1="700" y1="260" x2="1220" y2="560"/>
+    <line x1="1220" y1="260" x2="700" y2="560"/>
+  </g>
+</svg>

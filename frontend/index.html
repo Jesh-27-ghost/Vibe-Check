@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VibeCheck — Vibe se code banao, check karke ship karo</title>
+  <title>VibeCheck — Vibe se code banao, check karke ship karo.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/styles.css?v=20261205c">
+  <link rel="stylesheet" href="/static/styles.css?v=20261207b">
 </head>
 <body>
 
@@ -26,10 +26,11 @@
         </a>
 
         <nav class="landing-links" aria-label="Landing navigation">
-          <a href="#features">Features</a>
-          <a href="#how-it-works">How It Works</a>
-          <a href="#live-demo">Live Demo</a>
-          <a href="#security-philosophy">Security Philosophy</a>
+          <a href="#live-demo">Overview</a>
+          <a href="#scroll-choreography">Pipeline</a>
+          <a href="#how-it-works">Architecture</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#security-philosophy">Honesty Edge</a>
         </nav>
 
         <div class="landing-nav-actions">
@@ -42,21 +43,23 @@
 
     <main id="top">
       <!-- Hero Section -->
-      <section id="live-demo" class="landing-hero">
+      <section id="live-demo" class="landing-hero obsidian-hero">
+        <div class="obsidian-backdrop" aria-hidden="true">
+          <img src="/static/assets/obsidian-studio-grid.svg" alt="" class="obsidian-svg-fallback" loading="eager">
+          <canvas id="heroObsidianCanvas" class="obsidian-canvas"></canvas>
+        </div>
         <div class="landing-container hero-grid">
           <div class="hero-copy">
             <div class="hero-eyebrow">
               <span class="hero-dot"></span>
-              <span>ZERO-EXECUTION STATIC + PYTHON AST + DIFF VERIFICATION</span>
+              <span>VIBE SE CODE BANAO, CHECK KARKE SHIP KARO.</span>
             </div>
             <h1 class="hero-headline">
-              Vibe se code banao,<br>
-              check karke ship karo.
+              Ship AI-built sites without leaving the keys in the code.
             </h1>
             <p class="hero-sub">
-              Inspect AI-generated <code>.zip</code> archives and public GitHub repositories without ever
-              executing untrusted code. Auto-mask exposed secrets, review prompt-injection-hardened fixes,
-              patch inside an isolated sandbox, and prove vulnerability resolution with before/after rescans.
+              Static secret masking, unsafe default detection, <code>code_hygiene</code> idiomatic library advice,
+              and before/after rescan verification inside an isolated workspace—with zero execution of untrusted code.
             </p>
             <div class="hero-actions">
               <button id="btnHeroStartScan" class="btn btn-primary" type="button">
@@ -68,7 +71,7 @@
             </div>
             <div class="hero-metrics-strip">
               <div class="hero-metric">
-                <span class="hero-metric-val">19</span>
+                <span class="hero-metric-val">23</span>
                 <span class="hero-metric-lbl">Static + AST Rules</span>
               </div>
               <div class="hero-metric">
@@ -99,47 +102,47 @@
 
             <div id="preview-pane-scan" class="preview-pane">
               <div class="preview-file-bar">
-                <span>server.py &bull; Python AST + Secret Scan</span>
-                <span class="mono-muted">line 6–14</span>
-              </div>
-              <div class="preview-finding-row">
-                <div class="preview-finding-head">
-                  <span class="mono-accent">VIBE-PY-AST-SQLI</span>
-                  <span class="badge badge-critical">CRITICAL</span>
-                </div>
-                <div class="preview-finding-desc">Tainted f-string SQL query in <code>cursor.execute()</code> at line 7</div>
+                <span>auth.py &amp; config.py &bull; Static + AST + Hygiene</span>
+                <span class="mono-muted">line 3–18</span>
               </div>
               <div class="preview-finding-row">
                 <div class="preview-finding-head">
                   <span class="mono-accent">VIBE-SEC-KEY</span>
                   <span class="badge badge-critical">CRITICAL</span>
                 </div>
-                <div class="preview-finding-desc">Exposed API key masked to <code>sk_live_****89af</code> in <code>app.js:3</code></div>
+                <div class="preview-finding-desc">Exposed API key masked to <code>sk-live-****89ab</code> in <code>app.js:3</code></div>
               </div>
               <div class="preview-finding-row">
                 <div class="preview-finding-head">
-                  <span class="mono-accent">VIBE-PY-AST-CMDI</span>
+                  <span class="mono-accent">VIBE-CFG-DEBUG</span>
                   <span class="badge badge-high">HIGH</span>
                 </div>
-                <div class="preview-finding-desc"><code>subprocess.run(..., shell=True)</code> with dynamic folder argument</div>
+                <div class="preview-finding-desc">Unsafe default <code>DEBUG=True</code> enabled in <code>server.py:18</code></div>
+              </div>
+              <div class="preview-finding-row">
+                <div class="preview-finding-head">
+                  <span class="mono-accent">VIBE-HYG-AUTH</span>
+                  <span class="badge badge-info">HYGIENE &bull; LOW</span>
+                </div>
+                <div class="preview-finding-desc">Hand-rolled <code>hashlib.md5</code> password helper &rarr; use <code>passlib</code> / <code>argon2</code></div>
               </div>
             </div>
 
             <div id="preview-pane-diff" class="preview-pane hidden">
               <div class="preview-file-bar">
-                <span>server.py &mdash; isolated sandbox patch</span>
+                <span>auth.py &amp; server.py &mdash; isolated sandbox patch</span>
                 <span class="mono-muted">AST verified</span>
               </div>
               <div class="diff-viewer" style="margin-top: 0; border: none; border-radius: 0;">
-                <div class="diff-line diff-line-hunk">@@ -6,12 +6,12 @@ def get_user_record(cursor, user_id):</div>
-                <div class="diff-line diff-line-del">-    return cursor.execute(f"SELECT * FROM users WHERE id = '{user_id}'")</div>
-                <div class="diff-line diff-line-add">+    return cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))</div>
-                <div class="diff-line diff-line-hunk">@@ -10,12 +10,12 @@ def run_backup(folder_name):</div>
-                <div class="diff-line diff-line-del">-    subprocess.run(f"tar -czf backup.tar.gz {folder_name}", shell=True)</div>
-                <div class="diff-line diff-line-add">+    subprocess.run(["tar", "-czf", "backup.tar.gz", folder_name], shell=False)</div>
-                <div class="diff-line diff-line-hunk">@@ -14,16 +14,16 @@ def fetch_remote_metrics():</div>
-                <div class="diff-line diff-line-del">-    return requests.get("https://internal.metrics.local/api", verify=False)</div>
-                <div class="diff-line diff-line-add">+    return requests.get("https://internal.metrics.local/api", verify=True)</div>
+                <div class="diff-line diff-line-hunk">@@ app.js:3 &mdash; Key Rotation &amp; Env Injection</div>
+                <div class="diff-line diff-line-del">- const STRIPE_KEY = "sk-live-****89ab";</div>
+                <div class="diff-line diff-line-add">+ const STRIPE_KEY = process.env.STRIPE_KEY;</div>
+                <div class="diff-line diff-line-hunk">@@ server.py:18 &mdash; Safe Production Default</div>
+                <div class="diff-line diff-line-del">- app.run(debug=True)</div>
+                <div class="diff-line diff-line-add">+ app.run(debug=os.getenv("DEBUG") == "true")</div>
+                <div class="diff-line diff-line-hunk">@@ auth.py:9 &mdash; code_hygiene Library Refactor</div>
+                <div class="diff-line diff-line-del">- return hashlib.md5(pwd.encode()).hexdigest()</div>
+                <div class="diff-line diff-line-add">+ return argon2.hash(pwd)</div>
               </div>
             </div>
 
@@ -150,24 +153,80 @@
               </div>
               <div class="preview-rescan-grid">
                 <div class="preview-kpi">
-                  <span class="preview-kpi-num" style="color: var(--text-muted);">11</span>
-                  <span class="preview-kpi-lbl">Before</span>
+                  <span class="preview-kpi-num" style="color: var(--text-muted);">3</span>
+                  <span class="preview-kpi-lbl">Resolved</span>
                 </div>
                 <div class="preview-kpi">
                   <span class="preview-kpi-num" style="color: var(--ok);">0</span>
-                  <span class="preview-kpi-lbl">Critical</span>
+                  <span class="preview-kpi-lbl">Still Present</span>
                 </div>
                 <div class="preview-kpi">
                   <span class="preview-kpi-num" style="color: var(--ok);">0</span>
-                  <span class="preview-kpi-lbl">High</span>
+                  <span class="preview-kpi-lbl">New</span>
                 </div>
                 <div class="preview-kpi">
-                  <span class="preview-kpi-num" style="color: var(--accent);">100%</span>
-                  <span class="preview-kpi-lbl">Verified</span>
+                  <span class="preview-kpi-num" style="color: var(--accent);">0</span>
+                  <span class="preview-kpi-lbl">Not Verified</span>
                 </div>
               </div>
               <div class="preview-rescan-note">
-                Original source directory untouched. Patched archive ready for <code>.zip</code> download.
+                Honesty Edge: Clean scan &ne; 100% secure. Original source directory remains untouched.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scroll-Driven Dev Animation -->
+      <section id="scroll-choreography" class="scroll-choreography-track" aria-label="Scroll-driven verification choreography">
+        <div class="scroll-choreography-sticky">
+          <div class="landing-container">
+            <div class="section-head" style="margin-bottom: 24px;">
+              <span class="section-eyebrow">SCROLL-DRIVEN EXECUTION TRACE</span>
+              <h2 class="section-title">From untrusted ZIP to verified diff in four deterministic stages</h2>
+            </div>
+
+            <div class="choreo-grid">
+              <div class="choreo-steps-rail">
+                <button class="choreo-stage-btn active" data-choreo="0" type="button">
+                  <span class="choreo-stage-idx">01</span>
+                  <div>
+                    <div class="choreo-stage-title">Isolated Temp Intake &amp; Zero Execution</div>
+                    <div class="choreo-stage-sub">Magic-byte check, zip-slip block, <code>ast.parse()</code> only.</div>
+                  </div>
+                </button>
+                <button class="choreo-stage-btn" data-choreo="1" type="button">
+                  <span class="choreo-stage-idx">02</span>
+                  <div>
+                    <div class="choreo-stage-title">Secret Masking + Unsafe Defaults + <code>code_hygiene</code></div>
+                    <div class="choreo-stage-sub"><code>sk-live-****89ab</code>, <code>DEBUG=True</code>, and library refactors.</div>
+                  </div>
+                </button>
+                <button class="choreo-stage-btn" data-choreo="2" type="button">
+                  <span class="choreo-stage-idx">03</span>
+                  <div>
+                    <div class="choreo-stage-title">Consolidated Repair Prompt</div>
+                    <div class="choreo-stage-sub">32 KiB injection-fenced prompt with key rotation &amp; hygiene tips.</div>
+                  </div>
+                </button>
+                <button class="choreo-stage-btn" data-choreo="3" type="button">
+                  <span class="choreo-stage-idx">04</span>
+                  <div>
+                    <div class="choreo-stage-title">Before/After Rescan &amp; Honesty Note</div>
+                    <div class="choreo-stage-sub"><code>resolved_by_checks</code>, <code>still_present</code>, <code>new</code>, <code>not_verified</code>.</div>
+                  </div>
+                </button>
+                <div class="choreo-progress-bar" aria-hidden="true">
+                  <div id="choreoProgressFill" class="choreo-progress-fill"></div>
+                </div>
+              </div>
+
+              <div class="choreo-terminal">
+                <div class="choreo-terminal-head">
+                  <span id="choreoTermFile" class="mono-accent">stage_01_intake.log</span>
+                  <span id="choreoTermStatus" class="badge badge-info">STAGE 01 / 04</span>
+                </div>
+                <pre id="choreoTermBody" class="choreo-terminal-body"></pre>
               </div>
             </div>
           </div>
@@ -264,6 +323,54 @@
                 Connect Google Gemini, OpenAI-compatible APIs, or local Ollama in session memory—or run
                 completely offline with deterministic static and AST rules. API keys are never written to disk.
               </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pricing Strip -->
+      <section id="pricing" class="landing-section">
+        <div class="landing-container">
+          <div class="section-head">
+            <span class="section-eyebrow">TRANSPARENT PRICING</span>
+            <h2 class="section-title">Start local and zero-cost, scale to team workflows</h2>
+          </div>
+
+          <div class="pricing-grid">
+            <div class="pricing-card">
+              <div class="pricing-tier">FREE</div>
+              <div class="pricing-price">&#8377;0<span>/forever</span></div>
+              <p class="pricing-desc">Deterministic static + AST scans, secret masking, and <code>code_hygiene</code> tips.</p>
+              <ul class="pricing-list">
+                <li>23 static &amp; AST security + hygiene rules</li>
+                <li>32 KiB injection-hardened repair prompt</li>
+                <li>Before/after rescan diff verification</li>
+              </ul>
+              <button class="btn btn-ghost pricing-cta" data-pricing-cta="free" type="button">Launch Free Workbench</button>
+            </div>
+
+            <div class="pricing-card pricing-card-featured">
+              <div class="pricing-tier">PRO</div>
+              <div class="pricing-price">&#8377;399<span>/mo</span></div>
+              <p class="pricing-desc">For solo builders shipping AI-assisted web apps weekly.</p>
+              <ul class="pricing-list">
+                <li>Everything in Free + priority GitHub repo rescans</li>
+                <li>Multi-model AI patch synthesis (BYOK / Gemini)</li>
+                <li>Downloadable sandbox-verified patched <code>.zip</code></li>
+              </ul>
+              <button class="btn btn-primary pricing-cta" data-pricing-cta="pro" type="button">Start Pro Workspace</button>
+            </div>
+
+            <div class="pricing-card">
+              <div class="pricing-tier">AGENCY</div>
+              <div class="pricing-price">&#8377;2,999<span>/mo</span></div>
+              <p class="pricing-desc">For studios auditing client repositories and CI release gates.</p>
+              <ul class="pricing-list">
+                <li>Unlimited client project workspaces &amp; audit diffs</li>
+                <li>Custom <code>code_hygiene</code> &amp; security policy baselines</li>
+                <li>Exportable Phase 1–7 verification gate reports</li>
+              </ul>
+              <button class="btn btn-teal pricing-cta" data-pricing-cta="agency" type="button">Contact / Enter Studio</button>
             </div>
           </div>
         </div>
@@ -932,6 +1039,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=20261207a"></script>
+  <script src="/static/app.js?v=20261207b"></script>
 </body>
 </html>
