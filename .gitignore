@@ -20,20 +20,28 @@ venv.bak/
 
 # Testing and coverage
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
 .coverage
 .coverage.*
 htmlcov/
 .tox/
 .nox/
+*.egg-info/
 
-# Temporary scan files, uploads, and archives
+# Temporary scan files, storage, uploads, and archives
 temp_scans/
+.store/
+isolated_sandboxes/
 tmp/
 *.zip
 *.tar.gz
 *.tar
 uploads/
 scans_output/
+*.db
+*.sqlite
+*.sqlite3
 
 # Node / Frontend (reserved for upcoming phases)
 node_modules/

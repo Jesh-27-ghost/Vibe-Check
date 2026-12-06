@@ -28,6 +28,11 @@ from backend.scanners.rules.insecure_config import (
     PermissiveCORSRule,
     InsecureCookieRule,
 )
+from backend.scanners.rules.python_ast import (
+    PythonASTTaintSQLiRule,
+    PythonASTCommandExecRule,
+    PythonASTUnsafeDeserRule,
+)
 
 ALL_RULE_CLASSES: List[Type[BaseRule]] = [
     # A. Exposed Secrets
@@ -51,6 +56,10 @@ ALL_RULE_CLASSES: List[Type[BaseRule]] = [
     DebugModeEnabledRule,
     PermissiveCORSRule,
     InsecureCookieRule,
+    # F. Python AST & Taint-Aware Rules
+    PythonASTTaintSQLiRule,
+    PythonASTCommandExecRule,
+    PythonASTUnsafeDeserRule,
 ]
 
 
@@ -80,4 +89,7 @@ __all__ = [
     "DebugModeEnabledRule",
     "PermissiveCORSRule",
     "InsecureCookieRule",
+    "PythonASTTaintSQLiRule",
+    "PythonASTCommandExecRule",
+    "PythonASTUnsafeDeserRule",
 ]

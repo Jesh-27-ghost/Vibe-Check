@@ -3,6 +3,7 @@
 import io
 from pathlib import Path
 import tempfile
+from typing import Dict, Union
 import zipfile
 import pytest
 from fastapi.testclient import TestClient
@@ -362,3 +363,57 @@ def test_api_errors_do_not_leak_local_paths():
     assert "/users/" not in detail.lower()
     assert "/home/" not in detail.lower()
     assert "traversal" in detail.lower()
+
+
+def test_duplicate_colliding_entries_rejected():
+    """Verify ZIP archives with duplicate or case-colliding entries are rejected."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("src/app.js", "const a = 1;")
+        zf.writestr("src/APP.js", "const a = 2;")
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        extractor = SafeExtractor()
+        with pytest.raises(SecurityViolationError) as exc_info:
+            extractor.extract(buf.getvalue(), Path(tmp_dir))
+        assert "duplicate" in exc_info.value.message.lower()
+
+
+def test_control_chars_and_reserved_names_rejected():
+    """Verify control characters and Windows reserved device names in paths are rejected."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        extractor = SafeExtractor()
+
+        bad_ctrl_zip = create_zip_bytes({"bad\nfile.js": "console.log(1);"})
+        with pytest.raises(SecurityViolationError):
+            extractor.extract(bad_ctrl_zip, Path(tmp_dir))
+
+        reserved_zip = create_zip_bytes({"src/CON.js": "console.log(1);"})
+        with pytest.raises(SecurityViolationError):
+            extractor.extract(reserved_zip, Path(tmp_dir))
+
+
+def test_encrypted_zip_entry_rejected():
+    """Verify encrypted ZIP entries raise InvalidArchiveError cleanly."""
+    raw = bytearray(create_zip_bytes({"secret.js": "const a = 1;"}))
+    # Set general purpose bit 0 (encrypted) in both local header (offset 6) and central directory (PK\x01\x02 + 8)
+    raw[6] |= 0x01
+    cd_idx = raw.index(b"PK\x01\x02")
+    raw[cd_idx + 8] |= 0x01
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        extractor = SafeExtractor()
+        with pytest.raises(InvalidArchiveError) as exc_info:
+            extractor.extract(bytes(raw), Path(tmp_dir))
+        assert "encrypted" in exc_info.value.message.lower()
+
+
+def test_project_name_sanitized_fallback():
+    """Verify path-prefixed or punctuation-only upload filenames fall back safely."""
+    zip_bytes = create_zip_bytes({"index.html": "<h1>ok</h1>"})
+    response = client.post(
+        "/api/v1/scans",
+        files={"file": ("../../$$$.zip", zip_bytes, "application/zip")},
+    )
+    assert response.status_code == 201
+    assert response.json()["project"] == "vibe-project"

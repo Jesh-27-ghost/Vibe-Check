@@ -327,6 +327,11 @@ def test_e2e_dashboard_and_phases_api_connected(client):
     assert "VibeCheck" in res_dash.text
     assert "Intake, Rescan & Diff Verification Engine" in res_dash.text
 
+    res_css = client.get("/static/styles.css")
+    assert res_css.status_code == 200
+    res_js = client.get("/static/app.js")
+    assert res_js.status_code == 200
+
     res_phases = client.get("/api/v1/phases")
     assert res_phases.status_code == 200
     phases = res_phases.json()

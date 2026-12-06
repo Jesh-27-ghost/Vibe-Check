@@ -16,6 +16,7 @@ from backend.app.intake.exceptions import (
     UnsupportedFileTypeError,
 )
 from backend.app.intake.extractor import ProjectManifest, SafeExtractor
+from backend.app.intake.github import GitHubIntake
 from backend.app.intake.workspace import WorkspaceManager
 
 
@@ -26,10 +27,16 @@ class IntakeService:
         self,
         workspace_manager: Optional[WorkspaceManager] = None,
         extractor: Optional[SafeExtractor] = None,
+        github_intake: Optional[GitHubIntake] = None,
         max_upload_size: int = MAX_UPLOAD_SIZE_BYTES,
     ):
         self.workspace_manager = workspace_manager or WorkspaceManager()
         self.extractor = extractor or SafeExtractor(
+            max_entries=MAX_ARCHIVE_ENTRIES,
+            max_total_bytes=MAX_TOTAL_UNCOMPRESSED_BYTES,
+            max_file_bytes=MAX_INDIVIDUAL_FILE_BYTES,
+        )
+        self.github_intake = github_intake or GitHubIntake(
             max_entries=MAX_ARCHIVE_ENTRIES,
             max_total_bytes=MAX_TOTAL_UNCOMPRESSED_BYTES,
             max_file_bytes=MAX_INDIVIDUAL_FILE_BYTES,
@@ -51,12 +58,14 @@ class IntakeService:
                 f"Unsupported file type for upload: '{filename}'. Only .zip archives are accepted."
             )
 
-        # Derive project identifier from filename
-        raw_project_name = Path(filename).stem.strip() or "vibe-project"
+        # Derive project identifier safely from basename of filename
+        safe_filename = Path(filename.replace("\\", "/")).name
+        raw_project_name = Path(safe_filename).stem.strip() or "vibe-project"
         # Sanitize project name
-        project_name = "".join(
-            c for c in raw_project_name if c.isalnum() or c in ("-", "_", ".")
-        )[:64]
+        project_name = (
+            "".join(c for c in raw_project_name if c.isalnum() or c in ("-", "_", "."))[:64].strip(".")
+            or "vibe-project"
+        )
 
         # 2. Read compressed upload in chunks enforcing max_upload_size
         chunk_size = 64 * 1024
@@ -84,6 +93,24 @@ class IntakeService:
         # 4. Extract securely; cleanup immediately on any error
         try:
             manifest = self.extractor.extract(bytes(compressed_bytes), source_dir)
+            return scan_id, project_name, manifest, source_dir
+        except Exception:
+            self.workspace_manager.cleanup_workspace(scan_id)
+            raise
+
+    def stage_github_repo(
+        self,
+        repo_url: str,
+        branch: Optional[str] = None,
+    ) -> Tuple[str, str, ProjectManifest, Path]:
+        """Validate and shallow-clone a public GitHub HTTPS repository into an isolated workspace."""
+        scan_id, source_dir = self.workspace_manager.create_workspace()
+        try:
+            project_name, manifest = self.github_intake.clone_and_manifest(
+                repo_url=repo_url,
+                workspace_dir=source_dir,
+                branch=branch,
+            )
             return scan_id, project_name, manifest, source_dir
         except Exception:
             self.workspace_manager.cleanup_workspace(scan_id)

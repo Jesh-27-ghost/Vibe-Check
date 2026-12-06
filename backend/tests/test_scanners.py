@@ -383,3 +383,59 @@ def test_no_raw_secrets_or_absolute_paths_in_api_response():
     assert "c:\\" not in raw_text.lower()
     assert "/users/" not in raw_text.lower()
     assert "/home/" not in raw_text.lower()
+
+
+# 17. Binary files and per-file size limits are skipped and disclosed honestly
+def test_scanner_skips_binary_and_oversized_files():
+    """Verify binary null-byte files and oversized files are skipped with honest limitations."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        (tmp_path / "binary.js").write_bytes(b"const x = 1;\x00\x01\x02")
+        (tmp_path / "oversized.js").write_text("const a = 1;\n" * 20, encoding="utf-8")
+        (tmp_path / "clean.js").write_text("const ok = true;\n", encoding="utf-8")
+
+        engine = ScannerEngine(max_file_bytes=64)
+        findings, coverage, limitations = engine.scan_workspace(tmp_path)
+
+        assert findings == []
+        assert coverage.files_scanned == 1
+        assert "binary.js" in coverage.skipped_files
+        assert "oversized.js" in coverage.skipped_files
+        assert any("exceeded the per-file scan limit" in lim for lim in limitations)
+        assert any("null bytes" in lim for lim in limitations)
+
+
+# 18. Scanner timeout fails explicitly rather than returning a false clean scan
+def test_scanner_timeout_raises_scanner_error():
+    """Verify scan timeout raises ScannerError instead of returning partial clean output."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        (tmp_path / "app.js").write_text("const ok = 1;\n", encoding="utf-8")
+
+        engine = ScannerEngine(scan_timeout_seconds=-1.0)
+        with pytest.raises(ScannerError) as exc_info:
+            engine.scan_workspace(tmp_path)
+        assert "time budget" in str(exc_info.value).lower()
+
+
+# 19. Built-in sample listing and quick-scan endpoints
+def test_samples_endpoints_work_and_enforce_allowlist():
+    """Verify GET /api/v1/samples and POST /api/v1/samples/{name}/analyze contract."""
+    list_res = client.get("/api/v1/samples")
+    assert list_res.status_code == 200
+    samples = list_res.json()
+    names = {s["name"] for s in samples}
+    assert {"vulnerable", "corrected"}.issubset(names)
+
+    vuln_res = client.post("/api/v1/samples/vulnerable/analyze")
+    assert vuln_res.status_code == 201
+    vuln_data = vuln_res.json()
+    assert len(vuln_data["findings"]) > 0
+
+    corr_res = client.post("/api/v1/samples/corrected/analyze")
+    assert corr_res.status_code == 201
+    corr_data = corr_res.json()
+    assert corr_data["findings"] == []
+
+    bad_res = client.post("/api/v1/samples/unknown/analyze")
+    assert bad_res.status_code == 404

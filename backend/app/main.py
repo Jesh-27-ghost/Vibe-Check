@@ -1,7 +1,7 @@
 """VibeCheck FastAPI application entrypoint."""
 
 from pathlib import Path
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -15,6 +15,14 @@ app = FastAPI(
     description="AI Security Reviewer for Vibe-Coded Websites",
     version="0.1.0",
 )
+
+
+@app.middleware("http")
+async def _no_cache_frontend_assets(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+    return response
 
 
 @app.get("/health", response_model=HealthResponse, tags=["Health"])

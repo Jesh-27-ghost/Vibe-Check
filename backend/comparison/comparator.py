@@ -132,136 +132,42 @@ class ScanComparator:
 
         # 4. Classify Unmatched Baseline Findings (RESOLVED or NOT_VERIFIABLE)
         for base_f in unmatched_baseline:
-            base_path = normalize_path(base_f.location.file_path if base_f.location else "")
-
-            # Check for conditions preventing verification:
-            # Condition A: Rescan failed or was incomplete
-            if current_failed:
-                not_verifiable_count += 1
-                item = ComparisonFindingItem(
-                    finding_id=base_f.id,
-                    disposition=FindingDisposition.NOT_VERIFIABLE,
-                    rule_id=base_f.rule_id,
-                    category=base_f.category,
-                    title=base_f.title,
-                    severity_before=base_f.severity,
-                    severity_after=None,
-                    location_before=base_f.location,
-                    location_after=None,
-                    snippet_before=base_f.location.snippet if base_f.location else None,
-                    snippet_after=None,
-                    evidence_before=scrub_all_secrets(base_f.evidence or ""),
-                    evidence_after=None,
-                    match_rationale=None,
-                    unverifiable_reason=(
-                        f"Post-remediation rescan execution status is '{current_scan.status}' (failed/incomplete); "
-                        "cannot conclusively verify resolution."
-                    ),
-                    baseline_id=base_f.id,
-                    current_id=None,
-                )
-                comparison_items.append(item)
-                continue
-
-            # Condition B: Rescan evaluated 0 files
-            if current_scan.coverage and current_scan.coverage.files_scanned == 0:
-                not_verifiable_count += 1
-                item = ComparisonFindingItem(
-                    finding_id=base_f.id,
-                    disposition=FindingDisposition.NOT_VERIFIABLE,
-                    rule_id=base_f.rule_id,
-                    category=base_f.category,
-                    title=base_f.title,
-                    severity_before=base_f.severity,
-                    severity_after=None,
-                    location_before=base_f.location,
-                    location_after=None,
-                    snippet_before=base_f.location.snippet if base_f.location else None,
-                    snippet_after=None,
-                    evidence_before=scrub_all_secrets(base_f.evidence or ""),
-                    evidence_after=None,
-                    match_rationale=None,
-                    unverifiable_reason="Rescan inspected zero files; verification not possible.",
-                    baseline_id=base_f.id,
-                    current_id=None,
-                )
-                comparison_items.append(item)
-                continue
-
-            # Condition C: Relevant file was skipped in rescan
-            if base_path and base_path in current_skipped_paths:
-                not_verifiable_count += 1
-                item = ComparisonFindingItem(
-                    finding_id=base_f.id,
-                    disposition=FindingDisposition.NOT_VERIFIABLE,
-                    rule_id=base_f.rule_id,
-                    category=base_f.category,
-                    title=base_f.title,
-                    severity_before=base_f.severity,
-                    severity_after=None,
-                    location_before=base_f.location,
-                    location_after=None,
-                    snippet_before=base_f.location.snippet if base_f.location else None,
-                    snippet_after=None,
-                    evidence_before=scrub_all_secrets(base_f.evidence or ""),
-                    evidence_after=None,
-                    match_rationale=None,
-                    unverifiable_reason=(
-                        f"File '{base_f.location.file_path}' was skipped during rescan; "
-                        "resolution cannot be verified."
-                    ),
-                    baseline_id=base_f.id,
-                    current_id=None,
-                )
-                comparison_items.append(item)
-                continue
-
-            # Condition D: Conclusively verified as RESOLVED
-            resolved_count += 1
-            item = ComparisonFindingItem(
-                finding_id=base_f.id,
-                disposition=FindingDisposition.RESOLVED,
-                rule_id=base_f.rule_id,
-                category=base_f.category,
-                title=base_f.title,
-                severity_before=base_f.severity,
-                severity_after=None,
-                location_before=base_f.location,
-                location_after=None,
-                snippet_before=base_f.location.snippet if base_f.location else None,
-                snippet_after=None,
-                evidence_before=scrub_all_secrets(base_f.evidence or ""),
-                evidence_after=None,
-                match_rationale="Vulnerability pattern no longer detected in scanned file context.",
-                unverifiable_reason=None,
-                baseline_id=base_f.id,
-                current_id=None,
+            item = self._classify_unmatched_baseline(
+                base_f=base_f,
+                current_scan=current_scan,
+                current_failed=current_failed,
+                current_skipped_paths=current_skipped_paths,
             )
+            if item.disposition == FindingDisposition.NOT_VERIFIABLE:
+                not_verifiable_count += 1
+            else:
+                resolved_count += 1
             comparison_items.append(item)
 
         # 5. Classify Unmatched Current Findings (NEW)
         for curr_f in unmatched_current:
             new_count += 1
-            item = ComparisonFindingItem(
-                finding_id=curr_f.id,
-                disposition=FindingDisposition.NEW,
-                rule_id=curr_f.rule_id,
-                category=curr_f.category,
-                title=curr_f.title,
-                severity_before=None,
-                severity_after=curr_f.severity,
-                location_before=None,
-                location_after=curr_f.location,
-                snippet_before=None,
-                snippet_after=curr_f.location.snippet if curr_f.location else None,
-                evidence_before=None,
-                evidence_after=scrub_all_secrets(curr_f.evidence or ""),
-                match_rationale="New finding introduced in rescan with no baseline match.",
-                unverifiable_reason=None,
-                baseline_id=None,
-                current_id=curr_f.id,
+            comparison_items.append(
+                ComparisonFindingItem(
+                    finding_id=curr_f.id,
+                    disposition=FindingDisposition.NEW,
+                    rule_id=curr_f.rule_id,
+                    category=curr_f.category,
+                    title=curr_f.title,
+                    severity_before=None,
+                    severity_after=curr_f.severity,
+                    location_before=None,
+                    location_after=curr_f.location,
+                    snippet_before=None,
+                    snippet_after=curr_f.location.snippet if curr_f.location else None,
+                    evidence_before=None,
+                    evidence_after=scrub_all_secrets(curr_f.evidence or ""),
+                    match_rationale="New finding introduced in rescan with no baseline match.",
+                    unverifiable_reason=None,
+                    baseline_id=None,
+                    current_id=curr_f.id,
+                )
             )
-            comparison_items.append(item)
 
         # 6. Build Summary & Result
         summary = ComparisonSummary(
@@ -292,6 +198,51 @@ class ScanComparator:
             summary=summary,
             findings=comparison_items,
             limitations=combined_limitations,
+        )
+
+    def _classify_unmatched_baseline(
+        self,
+        base_f: Finding,
+        current_scan: ScanResponse,
+        current_failed: bool,
+        current_skipped_paths: Set[str],
+    ) -> ComparisonFindingItem:
+        """Classify an unmatched baseline finding as NOT_VERIFIABLE or RESOLVED."""
+        base_path = normalize_path(base_f.location.file_path if base_f.location else "")
+        unverifiable_reason: Optional[str] = None
+
+        if current_failed:
+            unverifiable_reason = (
+                f"Post-remediation rescan execution status is '{current_scan.status}' (failed/incomplete); "
+                "cannot conclusively verify resolution."
+            )
+        elif current_scan.coverage and current_scan.coverage.files_scanned == 0:
+            unverifiable_reason = "Rescan inspected zero files; verification not possible."
+        elif base_path and base_path in current_skipped_paths:
+            unverifiable_reason = (
+                f"File '{base_f.location.file_path}' was skipped during rescan; "
+                "resolution cannot be verified."
+            )
+
+        is_resolved = unverifiable_reason is None
+        return ComparisonFindingItem(
+            finding_id=base_f.id,
+            disposition=FindingDisposition.RESOLVED if is_resolved else FindingDisposition.NOT_VERIFIABLE,
+            rule_id=base_f.rule_id,
+            category=base_f.category,
+            title=base_f.title,
+            severity_before=base_f.severity,
+            severity_after=None,
+            location_before=base_f.location,
+            location_after=None,
+            snippet_before=base_f.location.snippet if base_f.location else None,
+            snippet_after=None,
+            evidence_before=scrub_all_secrets(base_f.evidence or ""),
+            evidence_after=None,
+            match_rationale="Vulnerability pattern no longer detected in scanned file context." if is_resolved else None,
+            unverifiable_reason=unverifiable_reason,
+            baseline_id=base_f.id,
+            current_id=None,
         )
 
     def _match_findings(

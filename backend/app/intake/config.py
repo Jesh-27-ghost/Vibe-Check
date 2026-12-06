@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import tempfile
 
 # Size and entry limits (configurable via environment variables)
 # Default max upload: 25 MB
@@ -63,8 +64,10 @@ DISALLOWED_EXTENSIONS = frozenset(
     }
 )
 
-# Default workspace root directory
+# Default workspace root directory (defaults to system temp dir to keep repo clean)
+_WORKSPACE_ENV = os.getenv("VIBECHECK_WORKSPACE_DIR") or os.getenv("VIBESHIELD_WORKSPACE_DIR")
 DEFAULT_WORKSPACE_BASE = (
-    Path(os.getenv("VIBESHIELD_WORKSPACE_DIR", "temp_scans"))
-    .resolve()
+    Path(_WORKSPACE_ENV).resolve()
+    if _WORKSPACE_ENV
+    else (Path(tempfile.gettempdir()) / "vibecheck_workspaces").resolve()
 )

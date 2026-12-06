@@ -1,218 +1,113 @@
 # VibeCheck
 
-> AI Security Reviewer for Vibe-Coded Websites (12-Hour Prototype)
+> **"Vibe se code banao, check karke ship karo."**
+> AI-Assisted Application Security, Auto-Remediation & Verification Workbench
 
-VibeCheck accepts submitted website source code, analyzes it for high-impact security vulnerabilities (such as exposed secrets, dangerous JavaScript patterns, injection flaws, frontend risks, and insecure configurations), generates one consolidated repair prompt for AI coding assistants, and supports submitting corrected code for comparison rescans.
+VibeCheck inspects uploaded `.zip` archives and public HTTPS GitHub repositories without ever executing untrusted code. It combines deterministic static rules, Python AST taint analysis, optional live LLM security review (Gemini / OpenAI / Ollama), automatic secret masking, isolated sandbox patching, before/after verification rescans, and plain-English explanations designed for vibe-coders and developers.
+
+---
+
+## Key Capabilities
+
+- **Hardened Code Intake (`.zip` + Public GitHub HTTPS):**
+  - Zip-slip, symlink, and archive-bomb protection (`25 MB` archive cap, `50 MB` uncompressed cap, `500` files max).
+  - Public `https://github.com/owner/repo` shallow-clone intake (`--depth 1`, `shell=False`, SSRF/private-IP and argument-injection guards).
+- **Hybrid Security Scanner (19 Deterministic Rules + Python AST + Optional Live AI):**
+  - **16 text/pattern rules** + **3 Python AST rules** (`VIBE-PY-AST-SQLI`, `VIBE-PY-AST-CMDI`, `VIBE-PY-AST-DESER`) across 5 categories (`hardcoded-secret`, `dangerous-js`, `injection`, `frontend-risk`, `insecure-config`).
+  - **Live AI Code Discovery & Enrichment:** Supports **Gemini** (`gemini-3.5-flash-lite` / `gemini-3.5-flash`), **OpenAI** (`gpt-4o-mini`), and **Ollama** (`qwen2.5-coder:7b`) with request/session-scoped API keys (never persisted to disk) and automatic deterministic offline fallback.
+  - **Zero-Execution & Secret Masking:** Source code is never executed, imported, or compiled. API keys, tokens, and private keys are automatically redacted before storage, LLM prompts, or UI rendering.
+- **Human-in-the-Loop Sandbox Patching & Verification Rescan:**
+  - Generates unified diff previews and requires explicit human approval (`confirm_approval=True`) before modifying an isolated sandbox copy (original workspace and `backend/scanners/rules/` remain untouched).
+  - Automatically runs a verification rescan after patching, computes Before/After KPIs (`RESOLVED`, `STILL_PRESENT`, `NEW`, `NOT_VERIFIABLE`), and packages a downloadable patched `.zip`.
+- **Plain-English "View Explanation" Mode:**
+  - Every remediation proposal and applied fix includes a 3-part jargon-free breakdown (*What Was Wrong*, *Why It Matters / Real-World Risk*, and *What We Changed & How It Works*) backed by rule-specific deterministic templates and AI context.
+- **Studio-Grade Multi-View Frontend (`frontend/`):**
+  - **Landing Page** with interactive live scan/diff/rescan preview, 5-step pipeline showcase, Feature Bento Grid, and Honesty Edge callout.
+  - **Session-Scoped Auth & Guest Workspace** (PBKDF2-HMAC-SHA256 + instant guest mode).
+  - **Security Workbench** with Dark/Light themes, Quick Sample Lab, Scan History, Findings Inspector, Consolidated 32 KiB AI Repair Prompt, Structured Fix Report, and Scan Comparison.
 
 ---
 
 ## Phase Implementation Status
 
-| Phase | Gate Name | Current Status | Description |
+| Phase | Gate Name | Status | Summary |
 |---|---|---|---|
 | **Phase 1** | Foundation & Contracts | **PASSED** | Core schemas, JSON contracts, FastAPI readiness `/health`, baseline tests. |
-| **Phase 2** | Secure Source Code Intake | **PASSED** | ZIP upload endpoint (`POST /api/v1/scans`), archive safety limits, zip slip/bomb protection, sandboxed staging, manifest generation. |
-| **Phase 3** | Security Scanner Integration | **PASSED** | Deterministic static text analysis, 16 rules across 5 categories, secret masking, line-grounded evidence, zero-execution guarantee. |
-| **Phase 4** | Findings & Remediation | **PASSED** | Deduplication, prompt-injection-resistant advisory repair prompt synthesis, 32 KiB budget limit, zero-execution advisory. |
-| **Phase 5** | Rescan Comparison & Verification | **PASSED** | Deterministic finding matcher, tri-state classification (`RESOLVED`, `STILL_PRESENT`, `NEW`, `NOT_VERIFIABLE`), honest resolution guards, interactive dashboard UI. |
-| **Phase 6** | End-to-End MVP | **BLOCKED** | Full user journey execution from submission to rescan diff (requires Phase 5). |
-| **Phase 7** | Release Gate | **BLOCKED** | Release qualification audit (requires Phases 3–6). |
+| **Phase 2** | Secure Source Code Intake | **PASSED** | `.zip` & GitHub HTTPS intake, archive safety limits, zip-slip/bomb protection, sandboxed staging. |
+| **Phase 3** | Security Scanner Integration | **PASSED** | 19 deterministic + Python AST rules, optional live LLM analyzer, secret masking, zero-execution guarantee. |
+| **Phase 4** | Findings & Remediation | **PASSED** | Deduplication, prompt-injection-hardened 32 KiB repair prompt, plain-English explanations. |
+| **Phase 5** | Rescan Comparison & Verification | **PASSED** | Deterministic finding matcher (`RESOLVED`, `STILL_PRESENT`, `NEW`, `NOT_VERIFIABLE`), honest resolution guards. |
+| **Phase 6** | End-to-End MVP | **PASSED** | Full user journey from intake to human-approved sandbox patching, rescan verification, and patched ZIP download. |
+| **Phase 7** | Release Gate | **PASSED** | Release qualification audit, secret hygiene, and full regression suite passing (`167` tests, `7/7` phases). |
 
-Detailed specifications, criteria, and evidence for every phase are documented in [CHECKPOINTS.md](file:///c:/Users/gopal/VibeCheck/CHECKPOINTS.md).
+Detailed specifications and evidence are documented in [CHECKPOINTS.md](CHECKPOINTS.md).
 
 ---
 
-## Phase Checkpoint & Dashboard CLI
+## Rule Catalog (19 Deterministic + AST Rules)
 
-VibeCheck includes a persistent checkpoint runner that deterministically evaluates individual phase gates or renders a unified status dashboard across all seven phases.
+| Rule ID | Category | Title | Severity | Target Files |
+|---|---|---|---|---|
+| `VIBE-SEC-KEY` | `hardcoded-secret` | Exposed Production API Key or Access Token | Critical | All text files |
+| `VIBE-SEC-CRED` | `hardcoded-secret` | Hardcoded Password or Client Secret | High | `.py`, `.js`, `.ts`, `.env`, configs |
+| `VIBE-SEC-PRIVKEY` | `hardcoded-secret` | Hardcoded Private Key Material | Critical | All text files |
+| `VIBE-JS-EVAL` | `dangerous-js` | Dangerous JavaScript `eval()` Invocation | High | `.js`, `.jsx`, `.ts`, `.tsx`, `.html` |
+| `VIBE-JS-INNERHTML` | `dangerous-js` | Unsafe Assignment to `innerHTML` | Medium | `.js`, `.jsx`, `.ts`, `.tsx`, `.html` |
+| `VIBE-JS-NEWFUNC` | `dangerous-js` | Dynamic Code Construction via `Function` Constructor | High | `.js`, `.jsx`, `.ts`, `.tsx` |
+| `VIBE-INJ-SQL` | `injection` | Potential SQL Injection via String Interpolation | Critical | `.py`, `.js`, `.ts`, `.mjs` |
+| `VIBE-INJ-SHELL` | `injection` | Potential Command Injection via Shell Execution | Critical | `.py`, `.js`, `.ts`, `.mjs` |
+| `VIBE-INJ-DYNAMIC` | `injection` | Unsafe Dynamic Python `eval()` or `exec()` Execution | High | `.py`, `.pyw` |
+| `VIBE-PY-AST-SQLI` | `injection` | AST Taint-Aware SQL Injection Risk | Critical | `.py`, `.pyw` |
+| `VIBE-PY-AST-CMDI` | `injection` | AST Unsafe Command or Code Execution | Critical | `.py`, `.pyw` |
+| `VIBE-PY-AST-DESER` | `injection` | AST Unsafe Deserialization Call | High | `.py`, `.pyw` |
+| `VIBE-FE-INLINE` | `frontend-risk` | Inline JavaScript Event Handler in Markup | Medium | `.html`, `.vue`, `.svelte`, `.jsx` |
+| `VIBE-FE-DANGEROUS-HTML` | `frontend-risk` | Potentially Unsafe HTML Injection (`dangerouslySetInnerHTML`) | High | `.jsx`, `.tsx`, `.js`, `.ts` |
+| `VIBE-FE-HTTP-RESOURCE` | `frontend-risk` | Insecure Cleartext HTTP Resource Reference | Medium | `.html`, `.jsx`, `.tsx`, `.js` |
+| `VIBE-CFG-TLS` | `insecure-config` | Disabled TLS / SSL Certificate Verification | Critical | `.py`, `.js`, `.ts`, `.env` |
+| `VIBE-CFG-DEBUG` | `insecure-config` | Debug Mode Enabled in Application Configuration | High | `.py`, `.env`, `.ini`, `.yaml` |
+| `VIBE-CFG-CORS` | `insecure-config` | Permissive Wildcard CORS with Credentials | High | `.py`, `.js`, `.ts`, `.mjs` |
+| `VIBE-CFG-COOKIE` | `insecure-config` | Insecure Cookie Missing `Secure` or `HttpOnly` | Medium | `.py`, `.js`, `.ts` |
 
-### 1. View All-Phase Status Dashboard
-Run with no arguments or `--all`:
+*(Plus `VIBE-AI-REVIEW` findings when a live LLM provider is configured.)*
+
+---
+
+## API Endpoints
+
+- `GET /` — Multi-view VibeCheck UI (`frontend/index.html`, `/static/styles.css`, `/static/app.js`)
+- `GET /health` — Service readiness probe
+- `POST /api/v1/auth/register`, `/login`, `/guest`, `/logout` — Session-scoped authentication & guest workspace
+- `GET /api/v1/samples` & `POST /api/v1/samples/{sample_name}/analyze` — Built-in vulnerable/corrected sample lab
+- `POST /api/v1/scans` — Upload `.zip` archive and run baseline scan
+- `POST /api/v1/scans/github` — Shallow-clone and scan a public `https://github.com/` repository
+- `GET /api/v1/scans`, `GET /api/v1/scans/{scan_id}`, `DELETE /api/v1/scans` — Manage stored scans
+- `POST /api/v1/llm/test` — Test live LLM provider connectivity (Gemini / OpenAI / Ollama)
+- `GET /api/v1/scans/{scan_id}/repair-prompt` — Retrieve 32 KiB prompt-injection-hardened repair prompt
+- `GET /api/v1/scans/{scan_id}/remediation/proposals` — Retrieve remediation proposals with plain-English explanations
+- `POST /api/v1/scans/{scan_id}/remediation/apply` & `/apply-fixes` — Apply approved fixes in an isolated sandbox & auto-rescan
+- `GET /api/v1/scans/{scan_id}/remediation/download` — Download patched project `.zip`
+- `POST /api/v1/scans/{baseline_scan_id}/rescan` & `POST /api/v1/scans/compare` — Rescan & before/after comparison
+- `GET /api/v1/phases` — Live status across Phases 1–7
+
+---
+
+## Running Locally & Verification
+
+### Start the App (Frontend + Backend)
 ```bash
 # Windows
-py scripts/phase_check.py
-# or
-py scripts/phase_check.py --all
+py -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 
 # macOS / Linux
-python3 scripts/phase_check.py --all
+uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 ```
+Open `http://127.0.0.1:8000/` in your browser (API docs at `http://127.0.0.1:8000/docs`).
 
-### 2. Run Individual Phase Gate Checks
+### Run Automated Tests & Release Gate Checks
 ```bash
-# Windows
-py scripts/phase_check.py 1   # Verify Phase 1 (Foundation)
-py scripts/phase_check.py 2   # Verify Phase 2 (Secure Intake)
-py scripts/phase_check.py 3   # Verify Phase 3 (Scanner Integration)
-py scripts/phase_check.py 4   # Verify Phase 4 (Remediation Synthesis)
-
-# macOS / Linux
-python3 scripts/phase_check.py 4
-```
-
-### Checkpoint Result Definitions
-- `[PASS]`: Check executed real code or automated tests, and all assertions passed.
-- `[FAIL]`: Check ran but encountered an assertion failure, error, or schema mismatch.
-- `[NOT IMPLEMENTED]`: Feature, endpoint, scanner, or test fixture is not yet built.
-- `[BLOCKED]`: Prerequisite phases are not passing, so this phase cannot yet be considered ready.
-
-> **Exit Code Policy**:
-> - Individual gate (`scripts/phase_check.py <n>`): Exits with `0` only if **every** check in that phase passes; exits with `1` otherwise.
-> - Dashboard (`scripts/phase_check.py` or `--all`): Exits with `0` only when all 7 phases have passed; exits with `1` while development is in progress.
-> - Invalid arguments: Exits with `2` and displays usage.
-
----
-
-## Phase 3: Static Security Scanner Integration
-
-Phase 3 introduces an automated, deterministic static security scanner in `backend/scanners/` that analyzes extracted source code strictly as plain text (never compiling, importing, or executing submitted code).
-
-### Supported Languages and File Extensions
-- **JavaScript & TypeScript**: `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`
-- **Python**: `.py`, `.pyw`
-- **Markup & Frontend**: `.html`, `.htm`, `.vue`, `.svelte`
-- **Config & Shell**: `.env`, `.json`, `.yaml`, `.yml`, `.toml`, `.ini`, `.conf`, `.md`, `.txt`, `.sql`, `.sh`, `.css`
-
-### Implemented Rule Catalog
-
-| Rule ID | Category | Title | Severity | Confidence | Target Files |
-|---|---|---|---|---|---|
-| `VIBE-SEC-KEY` | `hardcoded-secret` | Exposed Production API Key or Access Token | Critical | High | All text files |
-| `VIBE-SEC-CRED` | `hardcoded-secret` | Hardcoded Password or Client Secret | High | Medium | `.py`, `.js`, `.ts`, `.env`, configs |
-| `VIBE-SEC-PRIVKEY` | `hardcoded-secret` | Hardcoded Private Key Material | Critical | High | All text files |
-| `VIBE-JS-EVAL` | `dangerous-js` | Dangerous JavaScript eval() Invocation | High | High | `.js`, `.jsx`, `.ts`, `.tsx`, `.html` |
-| `VIBE-JS-INNERHTML` | `dangerous-js` | Unsafe Assignment to innerHTML | Medium | Medium | `.js`, `.jsx`, `.ts`, `.tsx`, `.html` |
-| `VIBE-JS-NEWFUNC` | `dangerous-js` | Dynamic Code Construction via Function Constructor | High | Medium | `.js`, `.jsx`, `.ts`, `.tsx` |
-| `VIBE-INJ-SQL` | `injection` | Potential SQL Injection via String Interpolation | Critical | High | `.py`, `.js`, `.ts`, `.mjs` |
-| `VIBE-INJ-SHELL` | `injection` | Potential Command Injection via Shell Execution | Critical | High | `.py`, `.js`, `.ts`, `.mjs` |
-| `VIBE-INJ-DYNAMIC` | `injection` | Unsafe Dynamic Python eval() or exec() Execution | High | High | `.py`, `.pyw` |
-| `VIBE-FE-INLINE` | `frontend-risk` | Inline JavaScript Event Handler in Markup | Medium | High | `.html`, `.vue`, `.svelte`, `.jsx` |
-| `VIBE-FE-DANGEROUS-HTML` | `frontend-risk` | Potentially Unsafe HTML Injection (dangerouslySetInnerHTML) | High | High | `.jsx`, `.tsx`, `.js`, `.ts` |
-| `VIBE-FE-HTTP-RESOURCE` | `frontend-risk` | Insecure Cleartext HTTP Resource Reference | Medium | Medium | `.html`, `.jsx`, `.tsx`, `.js` |
-| `VIBE-CFG-TLS` | `insecure-config` | Disabled TLS / SSL Certificate Verification | Critical | High | `.py`, `.js`, `.ts`, `.env` |
-| `VIBE-CFG-DEBUG` | `insecure-config` | Debug Mode Enabled in Application Configuration | High | High | `.py`, `.env`, `.ini`, `.yaml` |
-| `VIBE-CFG-CORS` | `insecure-config` | Permissive Wildcard CORS with Credentials | High | High | `.py`, `.js`, `.ts`, `.mjs` |
-| `VIBE-CFG-COOKIE` | `insecure-config` | Insecure Cookie Missing Secure or HttpOnly | Medium | Medium | `.py`, `.js`, `.ts` |
-
-### Secret Redaction Guarantee
-All secret values (such as Stripe API keys, AWS credentials, Google API keys, GitHub tokens, and hardcoded passwords) are automatically redacted using `mask_secret()`. Snippets and evidence strings display masked patterns (e.g., `sk_live_****cdef`) and never disclose raw credentials in API responses, logs, or exceptions.
-
-### Severity and Confidence Definitions
-- **Severity**:
-  - `critical`: Direct, high-impact compromise (exposed live secrets, remote code execution, SQL/shell injection, disabled TLS).
-  - `high`: Major vulnerability or significant exploit potential (eval usage, debug mode in production, permissive CORS with credentials).
-  - `medium`: Insecure patterns or defense-in-depth issues (innerHTML assignment, inline event handlers, cleartext HTTP resources).
-  - `low` / `info`: Informational recommendations.
-- **Confidence**:
-  - `high`: Deterministic token/regex match with known signature or exact syntax construct.
-  - `medium`: Contextual heuristic pattern (e.g. variable naming assignment or string combination).
-
-### Known Limitations & False Positive Considerations
-- **Static Analysis Only**: The scanner reads source code purely as plain text. It does not construct full dynamic dependency graphs, execute code, or trace runtime taint flows across microservices.
-- **Excluded Directories**: Dependencies in `node_modules/`, virtual environments (`.venv/`), and build output (`dist/`, `build/`) are skipped by default.
-- **Interpreting Zero Findings**: A scan returning `findings: []` indicates that **no known patterns were triggered by the implemented rules**. It does **not** guarantee that the project is completely secure or free from logic flaws.
-
----
-
-## API Usage
-
-### Upload and Scan Archive (`POST /api/v1/scans`)
-Upload a project ZIP to run intake validation, staging, and static scanning:
-
-```bash
-curl -X POST http://127.0.0.1:8000/api/v1/scans \
-  -F "file=@vulnerable-vibe.zip"
-```
-
-Example Response:
-```json
-{
-  "scan_id": "scan_84532e36dd9f",
-  "status": "completed",
-  "project": "vulnerable-vibe",
-  "coverage": {
-    "files_scanned": 3,
-    "total_lines": 120,
-    "rules_evaluated": 16,
-    "skipped_files": []
-  },
-  "findings": [
-    {
-      "id": "find-a7513662da",
-      "rule_id": "VIBE-SEC-KEY",
-      "category": "hardcoded-secret",
-      "title": "Exposed Production API Key or Access Token",
-      "severity": "critical",
-      "confidence": "high",
-      "status": "open",
-      "location": {
-        "file_path": "src/app.js",
-        "line_start": 2,
-        "line_end": 2,
-        "snippet": "const STRIPE_SECRET = \"sk_live_****cdef\";"
-      },
-      "evidence": "Detected Stripe API Key token format 'sk_live_****cdef'.",
-      "impact": "Exposing third-party API credentials in source files allows attackers to access associated cloud services.",
-      "recommendation": "Extract credentials into secure environment variables and revoke the exposed token.",
-      "verification_steps": [
-        "Remove the hardcoded secret from the source code.",
-        "Revoke and regenerate the compromised token in the provider console."
-      ]
-    }
-  ],
-  "repair_prompt": null,
-  "limitations": [
-    "Deterministic static text analysis only; source code is never executed, imported, or dynamically tested.",
-    "Third-party build artifacts and excluded directories (e.g. node_modules, .git) were skipped from scanning.",
-    "A scan with zero findings indicates that no vulnerabilities matched the active rule set, not that the application is guaranteed secure."
-  ]
-}
-```
-
----
-
-## Phase 5: Rescan Comparison & Developer Dashboard
-
-Phase 5 introduces the deterministic comparison engine (`backend/comparison/`), rescan ingestion, honest finding verification states, and an interactive developer dashboard (`frontend/index.html`).
-
-### Finding Dispositions
-Every baseline finding receives an honest, evidence-based status:
-- **`RESOLVED`**: The baseline finding has sufficient evidence of absence in a comparable, successful post-remediation scan with adequate coverage.
-- **`STILL_PRESENT`**: The finding persists in the post-remediation scan, including when line numbers shifted or finding IDs changed.
-- **`NEW`**: A finding in the post-remediation scan that cannot be matched to a baseline finding.
-- **`NOT_VERIFIABLE`**: Evidence is insufficient to verify resolution (e.g., relevant files skipped, scan failure, zero files scanned, or inadequate rule coverage). Missing IDs or missing line numbers never automatically trigger `RESOLVED`.
-
-### Available API Endpoints
-- `POST /api/v1/scans`: Upload initial codebase archive (`.zip`) and run baseline scan.
-- `GET /api/v1/scans`: List all previously recorded scans.
-- `GET /api/v1/scans/{scan_id}`: Retrieve findings, coverage, and remediation prompt for a specific scan.
-- `POST /api/v1/scans/{baseline_scan_id}/rescan`: Upload corrected codebase archive (`.zip`), execute rescan, and compare against baseline.
-- `POST /api/v1/scans/compare`: Direct comparison between two scans by ID or JSON payload.
-- `GET /api/v1/comparisons/{comparison_id}`: Retrieve stored comparison results and finding diffs.
-- `GET /api/v1/phases`: Live status and checkpoint checks for Phases 1 through 7.
-- `GET /`: Interactive VibeCheck developer dashboard.
-
----
-
-## Running the API & Tests
-
-### Start the FastAPI Server
-```bash
-# Windows
-py -m uvicorn backend.app.main:app --reload --port 8000
-
-# macOS / Linux
-uvicorn backend.app.main:app --reload --port 8000
-```
-
-### Run Automated Tests
-```bash
-# Windows
+# Full pytest suite (167 tests)
 py -m pytest
 
-# Run only scanner integration tests
-py -m pytest backend/tests/test_scanners.py
-
-# macOS / Linux
-pytest
+# All 7 phase checkpoint gates
+py scripts/phase_check.py --all
 ```

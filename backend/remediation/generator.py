@@ -14,10 +14,17 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from backend.app.schemas.finding import Finding, FindingLocation
 from backend.app.schemas.scan import ScanCoverage
 from backend.scanners.masking import (
+    ADDITIONAL_TOKEN_PATTERNS,
+    BEARER_REGEX,
+    JSON_SECRET_REGEX,
+    PRIVATE_KEY_PATTERN,
+    QUOTED_ASSIGNMENT_REGEX,
     SECRET_PATTERNS,
+    UNQUOTED_ASSIGNMENT_REGEX,
     mask_secret,
     sanitize_relative_path,
     sanitize_text,
+    scrub_all_secrets,
 )
 
 logger = logging.getLogger("vibecheck.remediation")
@@ -42,30 +49,6 @@ SEVERITY_ORDER: Dict[str, int] = {
     "LOW": 3,
     "INFO": 4,
 }
-
-# Regex to catch private key blocks (standard, encrypted, openssh, dsa, ec, etc.)
-PRIVATE_KEY_PATTERN = re.compile(
-    r"-----BEGIN (?:[A-Z0-9_-]+ )?PRIVATE KEY-----[\s\S]*?-----END (?:[A-Z0-9_-]+ )?PRIVATE KEY-----"
-)
-
-# Robust credential assignment patterns (quoted and unquoted assignments)
-QUOTED_ASSIGNMENT_REGEX = re.compile(
-    r"""(?i)\b(password|passwd|pwd|client_secret|api_secret|api_key|auth_token|access_token|secret_key)\b(\s*[:=]\s*)(['"])([^'"\r\n]{4,})(['"])"""
-)
-UNQUOTED_ASSIGNMENT_REGEX = re.compile(
-    r"""(?i)\b(password|passwd|pwd|client_secret|api_secret|api_key|auth_token|access_token|secret_key)\b(\s*[:=]\s*)([^\s'"#;`]{4,})"""
-)
-BEARER_REGEX = re.compile(r"""(?i)\b(Bearer\s+)([A-Za-z0-9_\-\.]{15,})""")
-JSON_SECRET_REGEX = re.compile(
-    r"""(?i)"(password|passwd|client_secret|api_key|api_secret|secret|token)"(\s*:\s*")([^"\r\n]{4,})(")"""
-)
-ADDITIONAL_TOKEN_PATTERNS = [
-    re.compile(r"((?:sk|pk)_(?:live|test)_[0-9a-zA-Z]{16,})"),
-    re.compile(r"(AIzaSy[0-9A-Za-z-_]{20,})"),
-    re.compile(r"(gh[pousr]_[0-9a-zA-Z]{20,})"),
-    re.compile(r"(xox[baprs]-[0-9a-zA-Z-]{10,})"),
-    re.compile(r"(AKIA[0-9A-Z]{16})"),
-]
 
 
 class RemediationError(Exception):
@@ -283,56 +266,6 @@ def escape_untrusted_text(text: Optional[str], max_len: int = MAX_FIELD_LEN) -> 
     return cleaned
 
 
-def scrub_all_secrets(text: str) -> str:
-    """Defense-in-depth sanitization of sensitive values across text buffers.
-
-    Note: Static pattern-based redaction provides best-effort defense-in-depth for
-    recognized credential shapes and private-key blocks; it cannot guarantee universal
-    detection of arbitrary secrets or custom encodings.
-    """
-    if not text:
-        return ""
-
-    sanitized = text
-
-    # 1. Redact full private key blocks first
-    if "-----BEGIN" in sanitized:
-        sanitized = PRIVATE_KEY_PATTERN.sub("[REDACTED_PRIVATE_KEY_BLOCK]", sanitized)
-
-    # 2. Redact quoted credential variable assignments
-    def _mask_quoted_assignment(match: re.Match) -> str:
-        return f"{match.group(1)}{match.group(2)}{match.group(3)}{mask_secret(match.group(4))}{match.group(5)}"
-
-    sanitized = QUOTED_ASSIGNMENT_REGEX.sub(_mask_quoted_assignment, sanitized)
-
-    # 3. Redact unquoted credential variable assignments
-    def _mask_unquoted_assignment(match: re.Match) -> str:
-        return f"{match.group(1)}{match.group(2)}{mask_secret(match.group(3))}"
-
-    sanitized = UNQUOTED_ASSIGNMENT_REGEX.sub(_mask_unquoted_assignment, sanitized)
-
-    # 4. Redact Bearer tokens
-    def _mask_bearer(match: re.Match) -> str:
-        return f"{match.group(1)}{mask_secret(match.group(2))}"
-
-    sanitized = BEARER_REGEX.sub(_mask_bearer, sanitized)
-
-    # 5. Redact JSON credential pairs
-    def _mask_json_secret(match: re.Match) -> str:
-        return f'"{match.group(1)}"{match.group(2)}{mask_secret(match.group(3))}{match.group(4)}'
-
-    sanitized = JSON_SECRET_REGEX.sub(_mask_json_secret, sanitized)
-
-    # 6. Redact specific known token prefixes
-    for pat in ADDITIONAL_TOKEN_PATTERNS:
-        sanitized = pat.sub(lambda m: mask_secret(m.group(1)), sanitized)
-
-    # 7. Apply base scanner masking patterns
-    sanitized = sanitize_text(sanitized)
-
-    return sanitized
-
-
 class PromptSynthesizer:
     """Formats findings and metadata into deterministic, prompt-injection-resistant markdown."""
 
@@ -465,13 +398,14 @@ class PromptSynthesizer:
         unique_findings_count = len(deduped_findings)
         duplicate_count = entries_validated - unique_findings_count
 
-        # 2. Build Trusted Header & Directives
+        # 2. Build Trusted Header & Directives (tailored to project stack & target files)
         header = self._render_trusted_header(
             project_name=project_name,
             unique_findings_count=unique_findings_count,
             entries_validated=entries_validated,
             duplicate_count=duplicate_count,
             unvalidated_omitted_count=unvalidated_omitted_count,
+            deduped_findings=deduped_findings,
         )
         footer = self._render_trusted_footer(coverage, limitations)
 
@@ -566,6 +500,57 @@ class PromptSynthesizer:
 
         return sorted(unique_findings, key=sort_key)
 
+    def _render_project_custom_plan(
+        self,
+        project_name: str,
+        deduped_findings: Optional[List[Finding]],
+    ) -> str:
+        """Synthesize a project-specific stack & target-file remediation plan."""
+        if not deduped_findings:
+            return ""
+
+        ext_labels = {
+            ".py": "Python",
+            ".js": "JavaScript",
+            ".jsx": "React/JS",
+            ".ts": "TypeScript",
+            ".tsx": "React/TS",
+            ".html": "HTML/DOM",
+            ".htm": "HTML/DOM",
+            ".sql": "SQL",
+            ".env": "Environment Config",
+            ".json": "JSON Config",
+            ".yml": "YAML Config",
+            ".yaml": "YAML Config",
+        }
+        detected_stacks: List[str] = []
+        unique_files: Set[str] = set()
+        category_counts: Dict[str, int] = {}
+
+        for f in deduped_findings[:MAX_DISPLAYED_FINDINGS]:
+            raw_p = f.location.file_path if f.location else None
+            clean_p, is_valid = validate_and_sanitize_path(raw_p)
+            if is_valid:
+                unique_files.add(clean_p)
+                suffix = "." + clean_p.rsplit(".", 1)[-1].lower() if "." in clean_p else ""
+                stack = ext_labels.get(suffix)
+                if stack and stack not in detected_stacks:
+                    detected_stacks.append(stack)
+            cat = scrub_all_secrets(escape_untrusted_text(f.category or "security", max_len=40)).replace("\n", "").strip()
+            category_counts[cat] = category_counts.get(cat, 0) + 1
+
+        if not unique_files and not category_counts:
+            return ""
+
+        stack_str = ", ".join(detected_stacks) if detected_stacks else "Application Source"
+        cat_str = ", ".join(f"{k} ({v})" for k, v in sorted(category_counts.items()))
+        lines = [
+            f"### Project-Specific Repair Profile ({project_name})",
+            f"- **Detected Stack**: {stack_str}",
+            f"- **Affected Scope**: {len(unique_files)} file(s) | **Risk Categories**: {cat_str}",
+        ]
+        return "\n".join(lines) + "\n\n"
+
     def _render_trusted_header(
         self,
         project_name: str,
@@ -573,6 +558,7 @@ class PromptSynthesizer:
         entries_validated: int,
         duplicate_count: int = 0,
         unvalidated_omitted_count: int = 0,
+        deduped_findings: Optional[List[Finding]] = None,
     ) -> str:
         """Render the trusted directives, role framing, and sandboxing instructions."""
         intake_summary = f"**Total Open Findings Identified**: {unique_findings_count} unique"
@@ -580,6 +566,10 @@ class PromptSynthesizer:
             intake_summary += f" ({duplicate_count} duplicate(s) consolidated)"
         if unvalidated_omitted_count > 0:
             intake_summary += f" [+{unvalidated_omitted_count} uninspected entries omitted due to intake cap]"
+
+        project_plan = ""
+        if self.max_bytes >= 16 * 1024:
+            project_plan = self._render_project_custom_plan(project_name, deduped_findings)
 
         return (
             f"# VibeCheck Advisory Security Remediation — Project: {project_name}\n\n"
@@ -599,6 +589,7 @@ class PromptSynthesizer:
             "3. **Secrets Management**: Never replace a hardcoded credential with another hardcoded credential. Use environment variables.\n"
             "4. **No False Claims**: These findings are currently OPEN. Do not claim an issue is resolved until a verification rescan passes.\n"
             "5. **Run Tests**: After applying each fix, execute relevant project tests and confirm no regressions were introduced.\n\n"
+            f"{project_plan}"
             f"{intake_summary}\n\n"
         )
 

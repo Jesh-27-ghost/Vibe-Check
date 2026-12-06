@@ -1,1221 +1,937 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VibeCheck — Security Analysis & Rescan Verification Platform</title>
+  <title>VibeCheck — Vibe se code banao, check karke ship karo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg-base: #0b0f17;
-      --bg-surface: #121824;
-      --bg-elevated: #1a2234;
-      --bg-subtle: #242f45;
-      --border: #2a364f;
-      --border-focus: #3b82f6;
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
-      --text-dim: #64748b;
-
-      --accent: #38bdf8;
-      --accent-glow: rgba(56, 189, 248, 0.15);
-
-      --color-pass: #10b981;
-      --color-pass-bg: rgba(16, 185, 129, 0.12);
-      --color-pass-border: rgba(16, 185, 129, 0.3);
-
-      --color-fail: #f43f5e;
-      --color-fail-bg: rgba(244, 63, 94, 0.12);
-      --color-fail-border: rgba(244, 63, 94, 0.3);
-
-      --color-warn: #f59e0b;
-      --color-warn-bg: rgba(245, 158, 11, 0.12);
-      --color-warn-border: rgba(245, 158, 11, 0.3);
-
-      --color-blocked: #a855f7;
-      --color-blocked-bg: rgba(168, 85, 247, 0.12);
-      --color-blocked-border: rgba(168, 85, 247, 0.3);
-
-      --color-new: #06b6d4;
-      --color-new-bg: rgba(6, 182, 212, 0.12);
-      --color-new-border: rgba(6, 182, 212, 0.3);
-
-      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
-      --radius-sm: 6px;
-      --radius-md: 10px;
-      --radius-lg: 14px;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      background-color: var(--bg-base);
-      color: var(--text-main);
-      font-family: var(--font-sans);
-      line-height: 1.5;
-      font-size: 14px;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    header {
-      background-color: var(--bg-surface);
-      border-bottom: 1px solid var(--border);
-      padding: 16px 28px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      position: sticky;
-      top: 0;
-      z-index: 50;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .logo-badge {
-      background: linear-gradient(135deg, #0284c7, #38bdf8);
-      color: #fff;
-      font-family: var(--font-mono);
-      font-weight: 700;
-      font-size: 15px;
-      padding: 6px 10px;
-      border-radius: var(--radius-sm);
-      letter-spacing: -0.5px;
-    }
-
-    .brand-title {
-      font-size: 17px;
-      font-weight: 700;
-      color: var(--text-main);
-      letter-spacing: -0.3px;
-    }
-
-    .brand-sub {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .badge-live {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--color-pass-bg);
-      color: var(--color-pass);
-      border: 1px solid var(--color-pass-border);
-      padding: 4px 10px;
-      border-radius: 9999px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-
-    .pulse-dot {
-      width: 7px;
-      height: 7px;
-      background-color: var(--color-pass);
-      border-radius: 50%;
-    }
-
-    main {
-      flex: 1;
-      max-width: 1360px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 24px 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 28px;
-    }
-
-    .section-title {
-      font-size: 15px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: var(--text-muted);
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .card {
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 20px;
-    }
-
-    /* Phase Grid */
-    .phase-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 14px;
-    }
-
-    .phase-card {
-      background-color: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-      transition: border-color 0.15s ease;
-    }
-
-    .phase-card:hover {
-      border-color: var(--border-focus);
-    }
-
-    .phase-num {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-dim);
-      font-weight: 600;
-      text-transform: uppercase;
-    }
-
-    .phase-name {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-main);
-      line-height: 1.3;
-    }
-
-    .status-pill {
-      display: inline-block;
-      align-self: flex-start;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 4px;
-      text-transform: uppercase;
-    }
-
-    .status-PASS {
-      background: var(--color-pass-bg);
-      color: var(--color-pass);
-      border: 1px solid var(--color-pass-border);
-    }
-
-    .status-FAIL {
-      background: var(--color-fail-bg);
-      color: var(--color-fail);
-      border: 1px solid var(--color-fail-border);
-    }
-
-    .status-NOT_IMPLEMENTED {
-      background: var(--color-warn-bg);
-      color: var(--color-warn);
-      border: 1px solid var(--color-warn-border);
-    }
-
-    .status-BLOCKED {
-      background: var(--color-blocked-bg);
-      color: var(--color-blocked);
-      border: 1px solid var(--color-blocked-border);
-    }
-
-    /* Workflow Columns */
-    .workflow-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 20px;
-    }
-
-    @media (max-width: 900px) {
-      .workflow-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .workflow-box {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    input[type="file"], select, input[type="text"] {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 10px 12px;
-      border-radius: var(--radius-sm);
-      font-family: var(--font-sans);
-      font-size: 13px;
-      outline: none;
-    }
-
-    input[type="file"]::file-selector-button {
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 4px 10px;
-      border-radius: 4px;
-      cursor: pointer;
-      margin-right: 10px;
-      font-size: 12px;
-      font-family: var(--font-sans);
-    }
-
-    button {
-      background: #0284c7;
-      color: #fff;
-      border: none;
-      padding: 10px 16px;
-      border-radius: var(--radius-sm);
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: background 0.15s ease;
-    }
-
-    button:hover {
-      background: #0369a1;
-    }
-
-    button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .btn-secondary {
-      background: var(--bg-elevated);
-      color: var(--text-main);
-      border: 1px solid var(--border);
-    }
-
-    .btn-secondary:hover {
-      background: var(--bg-subtle);
-    }
-
-    /* Comparison Summary Cards */
-    .summary-tiles {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-
-    .summary-tile {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 14px;
-      text-align: center;
-    }
-
-    .summary-num {
-      font-size: 24px;
-      font-family: var(--font-mono);
-      font-weight: 700;
-      line-height: 1.1;
-      margin-bottom: 4px;
-    }
-
-    .summary-label {
-      font-size: 11px;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      font-weight: 600;
-    }
-
-    .tile-resolved .summary-num { color: var(--color-pass); }
-    .tile-still_present .summary-num { color: var(--color-fail); }
-    .tile-new .summary-num { color: var(--color-new); }
-    .tile-not_verifiable .summary-num { color: var(--color-warn); }
-
-    /* Filter Bar */
-    .filter-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .filter-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* Finding Items */
-    .findings-container {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .finding-card {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      border-left: 4px solid var(--border);
-    }
-
-    .finding-card.disp-RESOLVED { border-left-color: var(--color-pass); }
-    .finding-card.disp-STILL_PRESENT { border-left-color: var(--color-fail); }
-    .finding-card.disp-NEW { border-left-color: var(--color-new); }
-    .finding-card.disp-NOT_VERIFIABLE { border-left-color: var(--color-warn); }
-
-    .finding-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-    }
-
-    .finding-title-group {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .finding-rule {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-dim);
-      font-weight: 600;
-    }
-
-    .finding-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--text-main);
-    }
-
-    .pill-group {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .diff-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
-      background: var(--bg-surface);
-      border-radius: 4px;
-      overflow: hidden;
-      margin-top: 6px;
-    }
-
-    .diff-table th, .diff-table td {
-      padding: 8px 12px;
-      border: 1px solid var(--border);
-      text-align: left;
-    }
-
-    .diff-table th {
-      background: var(--bg-subtle);
-      color: var(--text-muted);
-      font-size: 11px;
-      text-transform: uppercase;
-      font-weight: 600;
-    }
-
-    .code-box {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      background: var(--bg-base);
-      border: 1px solid var(--border);
-      padding: 8px 10px;
-      border-radius: 4px;
-      color: #cbd5e1;
-      overflow-x: auto;
-      white-space: pre-wrap;
-      word-break: break-all;
-    }
-
-    .rationale-note {
-      font-size: 12px;
-      color: var(--text-muted);
-      background: rgba(56, 189, 248, 0.08);
-      border: 1px solid rgba(56, 189, 248, 0.2);
-      padding: 8px 12px;
-      border-radius: 4px;
-    }
-
-    .unverifiable-alert {
-      font-size: 12px;
-      color: #fbbf24;
-      background: var(--color-warn-bg);
-      border: 1px solid var(--color-warn-border);
-      padding: 8px 12px;
-      border-radius: 4px;
-    }
-
-    .empty-state {
-      padding: 40px 20px;
-      text-align: center;
-      color: var(--text-muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .empty-icon {
-      font-size: 28px;
-      opacity: 0.6;
-    }
-
-    .alert {
-      padding: 12px 16px;
-      border-radius: var(--radius-sm);
-      font-size: 13px;
-      display: none;
-    }
-
-    .alert-error {
-      background: var(--color-fail-bg);
-      color: #fecdd3;
-      border: 1px solid var(--color-fail-border);
-    }
-
-    .alert-success {
-      background: var(--color-pass-bg);
-      color: #a7f3d0;
-      border: 1px solid var(--color-pass-border);
-    }
-
-    .limitations-box {
-      margin-top: 14px;
-      padding: 12px 14px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .limitations-box ul {
-      margin-left: 18px;
-      margin-top: 6px;
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css?v=20261205c">
 </head>
 <body>
 
-  <header>
-    <div class="brand">
-      <div class="logo-badge">VC</div>
-      <div>
-        <div class="brand-title">VibeCheck</div>
-        <div class="brand-sub">Security Analysis & Verification Platform</div>
-      </div>
-    </div>
-    <div class="header-actions">
-      <span class="badge-live"><span class="pulse-dot"></span> API v0.1.0 Ready</span>
-      <button class="btn-secondary" onclick="loadPhaseStatus()" style="padding: 6px 12px; font-size: 12px;">Refresh Status</button>
-    </div>
-  </header>
-
-  <main>
-    <!-- Notification Banners -->
-    <div id="errorBanner" class="alert alert-error"></div>
-    <div id="successBanner" class="alert alert-success"></div>
-
-    <!-- Section 1: Project Overview (Phases 1 - 7) -->
-    <section>
-      <div class="section-title">
-        <span>01</span> Project Architecture & Phase Verification
-      </div>
-      <div class="card">
-        <div id="phaseGrid" class="phase-grid">
-          <div class="phase-card">
-            <span class="phase-num">Loading...</span>
-            <span class="phase-name">Querying phase gate registry...</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section 2: Scan Intake & Rescan Comparison -->
-    <section>
-      <div class="section-title">
-        <span>02</span> Intake, Rescan & Diff Verification Engine
-      </div>
-      <div class="workflow-grid">
-        <!-- Step A: Baseline Intake -->
-        <div class="card workflow-box">
-          <h3 style="font-size: 14px; font-weight: 700; color: var(--text-main);">Initial Baseline Code Intake</h3>
-          <p style="font-size: 12px; color: var(--text-muted);">
-            Upload a project zip archive to run deterministic AST and regex security scanning.
-          </p>
-          <div class="form-group">
-            <label for="baselineFileInput">Baseline Archive (.zip)</label>
-            <input type="file" id="baselineFileInput" accept=".zip">
-          </div>
-          <button id="btnRunBaseline" onclick="submitBaselineScan()">
-            Execute Baseline Security Scan
-          </button>
-          <div id="baselineScanMeta" style="display: none; font-size: 12px; background: var(--bg-elevated); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); margin-top: 10px;">
-            <div><strong>Scan ID:</strong> <span id="lblBaseId" style="font-family: var(--font-mono); color: var(--accent);"></span></div>
-            <div><strong>Findings Detected:</strong> <span id="lblBaseFindings"></span></div>
-            <div><strong>Files Scanned:</strong> <span id="lblBaseFiles"></span></div>
-            <div style="margin-top: 10px; display: flex; gap: 8px;">
-              <button class="btn-secondary" onclick="toggleRepairPrompt()" style="padding: 4px 10px; font-size: 11px;">View Repair Prompt</button>
-              <button class="btn-secondary" onclick="loadRemediationProposals(currentScanId)" style="padding: 4px 10px; font-size: 11px;">Review Proposals</button>
-            </div>
-            <div id="repairPromptBox" style="display: none; margin-top: 10px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <span style="font-weight: 600; color: var(--text-main); font-size: 11px;">Generated Remediation Prompt:</span>
-                <button class="btn-secondary" onclick="copyRepairPrompt()" style="padding: 2px 8px; font-size: 10px;">Copy Prompt</button>
-              </div>
-              <textarea id="txtRepairPrompt" readonly style="width: 100%; height: 130px; font-family: var(--font-mono); font-size: 11px; background: var(--bg-base); color: var(--text-main); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px; resize: vertical; box-sizing: border-box;"></textarea>
-            </div>
-          </div>
-        </div>
-
-        <!-- Step B: Rescan Upload & Compare -->
-        <div class="card workflow-box">
-          <h3 style="font-size: 14px; font-weight: 700; color: var(--text-main);">Post-Remediation Rescan & Verification</h3>
-          <p style="font-size: 12px; color: var(--text-muted);">
-            Upload repaired codebase archive to correlate findings against the baseline scan.
-          </p>
-          <div class="form-group">
-            <label for="selectBaselineScan">Target Baseline Scan</label>
-            <div style="display: flex; gap: 8px;">
-              <select id="selectBaselineScan" style="flex: 1;">
-                <option value="">-- No baseline scans available --</option>
-              </select>
-              <button class="btn-secondary" onclick="loadRemediationProposals(document.getElementById('selectBaselineScan').value)" style="padding: 4px 10px; font-size: 11px; white-space: nowrap;">Review Proposals</button>
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="rescanFileInput">Corrected Archive (.zip)</label>
-            <input type="file" id="rescanFileInput" accept=".zip">
-          </div>
-          <button id="btnRunRescan" onclick="submitRescanAndCompare()" style="background: #0d9488;">
-            Upload Rescan & Run Comparison
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section 3: Remediation Proposals & Human Review Gate -->
-    <section id="remediationSection" style="display: none;">
-      <div class="section-title">
-        <span>03</span> Human-in-the-Loop Remediation Review & Sandbox Isolation
-      </div>
-      <div class="card">
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+  <!-- =========================================================
+       VIEW 1: MARKETING & PRODUCT LANDING PAGE
+       ========================================================= -->
+  <div id="view-landing" class="view-landing">
+    <header class="landing-nav">
+      <div class="landing-nav-inner">
+        <a href="#top" class="brand" style="text-decoration: none;">
+          <div class="brand-mark">VC</div>
           <div>
-            <h3 style="font-size: 14px; font-weight: 700; color: var(--text-main);">Proposals for Scan: <span id="lblRemediationScanId" style="font-family: var(--font-mono); color: var(--accent);"></span></h3>
-            <p id="lblAdvisoryNotice" style="font-size: 12px; color: var(--color-warn); margin-top: 4px;">
-              Remediation proposals are advisory-only. Source code cannot be modified without explicit human approval.
+            <div class="brand-name">VibeCheck</div>
+            <div class="brand-sub">AppSec &amp; Verification Workbench</div>
+          </div>
+        </a>
+
+        <nav class="landing-links" aria-label="Landing navigation">
+          <a href="#features">Features</a>
+          <a href="#how-it-works">How It Works</a>
+          <a href="#live-demo">Live Demo</a>
+          <a href="#security-philosophy">Security Philosophy</a>
+        </nav>
+
+        <div class="landing-nav-actions">
+          <button id="btnLandingTheme" class="btn btn-ghost btn-sm" type="button">Light Mode</button>
+          <button id="btnNavLogin" class="btn btn-ghost btn-sm" type="button">Log In</button>
+          <button id="btnNavLaunch" class="btn btn-primary btn-sm" type="button">Launch Workbench &rarr;</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- Hero Section -->
+      <section id="live-demo" class="landing-hero">
+        <div class="landing-container hero-grid">
+          <div class="hero-copy">
+            <div class="hero-eyebrow">
+              <span class="hero-dot"></span>
+              <span>ZERO-EXECUTION STATIC + PYTHON AST + DIFF VERIFICATION</span>
+            </div>
+            <h1 class="hero-headline">
+              Vibe se code banao,<br>
+              check karke ship karo.
+            </h1>
+            <p class="hero-sub">
+              Inspect AI-generated <code>.zip</code> archives and public GitHub repositories without ever
+              executing untrusted code. Auto-mask exposed secrets, review prompt-injection-hardened fixes,
+              patch inside an isolated sandbox, and prove vulnerability resolution with before/after rescans.
+            </p>
+            <div class="hero-actions">
+              <button id="btnHeroStartScan" class="btn btn-primary" type="button">
+                Start Free Scan
+              </button>
+              <button id="btnHeroTrySample" class="btn btn-teal" type="button">
+                Try Vulnerable Sample
+              </button>
+            </div>
+            <div class="hero-metrics-strip">
+              <div class="hero-metric">
+                <span class="hero-metric-val">19</span>
+                <span class="hero-metric-lbl">Static + AST Rules</span>
+              </div>
+              <div class="hero-metric">
+                <span class="hero-metric-val">0</span>
+                <span class="hero-metric-lbl">Untrusted Executions</span>
+              </div>
+              <div class="hero-metric">
+                <span class="hero-metric-val">100%</span>
+                <span class="hero-metric-lbl">Sandbox Isolated</span>
+              </div>
+              <div class="hero-metric">
+                <span class="hero-metric-val">Diff</span>
+                <span class="hero-metric-lbl">Verified Re-Scan</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Live Scan/Diff Preview Card -->
+          <div class="preview-card" aria-label="Interactive security scan and patch preview">
+            <div class="preview-card-header">
+              <div class="preview-tabs" role="tablist">
+                <button class="preview-tab active" data-preview="scan" type="button">1. Initial Scan</button>
+                <button class="preview-tab" data-preview="diff" type="button">2. Diff Patch</button>
+                <button class="preview-tab" data-preview="rescan" type="button">3. Re-Scan</button>
+              </div>
+              <span id="previewStatusBadge" class="badge badge-critical">2 CRITICAL</span>
+            </div>
+
+            <div id="preview-pane-scan" class="preview-pane">
+              <div class="preview-file-bar">
+                <span>server.py &bull; Python AST + Secret Scan</span>
+                <span class="mono-muted">line 6–14</span>
+              </div>
+              <div class="preview-finding-row">
+                <div class="preview-finding-head">
+                  <span class="mono-accent">VIBE-PY-AST-SQLI</span>
+                  <span class="badge badge-critical">CRITICAL</span>
+                </div>
+                <div class="preview-finding-desc">Tainted f-string SQL query in <code>cursor.execute()</code> at line 7</div>
+              </div>
+              <div class="preview-finding-row">
+                <div class="preview-finding-head">
+                  <span class="mono-accent">VIBE-SEC-KEY</span>
+                  <span class="badge badge-critical">CRITICAL</span>
+                </div>
+                <div class="preview-finding-desc">Exposed API key masked to <code>sk_live_****89af</code> in <code>app.js:3</code></div>
+              </div>
+              <div class="preview-finding-row">
+                <div class="preview-finding-head">
+                  <span class="mono-accent">VIBE-PY-AST-CMDI</span>
+                  <span class="badge badge-high">HIGH</span>
+                </div>
+                <div class="preview-finding-desc"><code>subprocess.run(..., shell=True)</code> with dynamic folder argument</div>
+              </div>
+            </div>
+
+            <div id="preview-pane-diff" class="preview-pane hidden">
+              <div class="preview-file-bar">
+                <span>server.py &mdash; isolated sandbox patch</span>
+                <span class="mono-muted">AST verified</span>
+              </div>
+              <div class="diff-viewer" style="margin-top: 0; border: none; border-radius: 0;">
+                <div class="diff-line diff-line-hunk">@@ -6,12 +6,12 @@ def get_user_record(cursor, user_id):</div>
+                <div class="diff-line diff-line-del">-    return cursor.execute(f"SELECT * FROM users WHERE id = '{user_id}'")</div>
+                <div class="diff-line diff-line-add">+    return cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))</div>
+                <div class="diff-line diff-line-hunk">@@ -10,12 +10,12 @@ def run_backup(folder_name):</div>
+                <div class="diff-line diff-line-del">-    subprocess.run(f"tar -czf backup.tar.gz {folder_name}", shell=True)</div>
+                <div class="diff-line diff-line-add">+    subprocess.run(["tar", "-czf", "backup.tar.gz", folder_name], shell=False)</div>
+                <div class="diff-line diff-line-hunk">@@ -14,16 +14,16 @@ def fetch_remote_metrics():</div>
+                <div class="diff-line diff-line-del">-    return requests.get("https://internal.metrics.local/api", verify=False)</div>
+                <div class="diff-line diff-line-add">+    return requests.get("https://internal.metrics.local/api", verify=True)</div>
+              </div>
+            </div>
+
+            <div id="preview-pane-rescan" class="preview-pane hidden">
+              <div class="preview-file-bar">
+                <span>Phase 5 Verification Rescan</span>
+                <span class="mono-ok">COMPLETED</span>
+              </div>
+              <div class="preview-rescan-grid">
+                <div class="preview-kpi">
+                  <span class="preview-kpi-num" style="color: var(--text-muted);">11</span>
+                  <span class="preview-kpi-lbl">Before</span>
+                </div>
+                <div class="preview-kpi">
+                  <span class="preview-kpi-num" style="color: var(--ok);">0</span>
+                  <span class="preview-kpi-lbl">Critical</span>
+                </div>
+                <div class="preview-kpi">
+                  <span class="preview-kpi-num" style="color: var(--ok);">0</span>
+                  <span class="preview-kpi-lbl">High</span>
+                </div>
+                <div class="preview-kpi">
+                  <span class="preview-kpi-num" style="color: var(--accent);">100%</span>
+                  <span class="preview-kpi-lbl">Verified</span>
+                </div>
+              </div>
+              <div class="preview-rescan-note">
+                Original source directory untouched. Patched archive ready for <code>.zip</code> download.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive 5-Step Workflow Showcase -->
+      <section id="how-it-works" class="landing-section">
+        <div class="landing-container">
+          <div class="section-head">
+            <span class="section-eyebrow">VERIFICATION PIPELINE</span>
+            <h2 class="section-title">Five deterministic gates from intake to proof</h2>
+          </div>
+
+          <div class="workflow-steps" role="tablist">
+            <button class="workflow-step active" data-step="1" type="button">
+              <span class="step-num">01</span>
+              <span class="step-name">Safe Intake</span>
+            </button>
+            <button class="workflow-step" data-step="2" type="button">
+              <span class="step-num">02</span>
+              <span class="step-name">Hybrid Scan &amp; Masking</span>
+            </button>
+            <button class="workflow-step" data-step="3" type="button">
+              <span class="step-num">03</span>
+              <span class="step-name">AI Repair &amp; Diff Patch</span>
+            </button>
+            <button class="workflow-step" data-step="4" type="button">
+              <span class="step-num">04</span>
+              <span class="step-name">Verified Re-Scan</span>
+            </button>
+            <button class="workflow-step" data-step="5" type="button">
+              <span class="step-num">05</span>
+              <span class="step-name">Before/After Proof</span>
+            </button>
+          </div>
+
+          <div id="workflowDetailPanel" class="workflow-detail-card">
+            <div class="workflow-detail-kicker" id="wfKicker">STAGE 01 &mdash; HARDENED INTAKE</div>
+            <h3 class="workflow-detail-title" id="wfTitle">Zero-execution .ZIP &amp; HTTPS GitHub repository staging</h3>
+            <p class="workflow-detail-desc" id="wfDesc">
+              Archives are streamed through magic-byte verification, zip-slip traversal blocks, symlink rejection,
+              and 25 MB / 500-file bomb caps. GitHub clones enforce HTTPS-only allowlists, shallow depth, and <code>shell=False</code>.
             </p>
           </div>
-          <button class="btn-secondary" onclick="toggleSelectAllProposals()" style="padding: 6px 12px; font-size: 12px;">Select / Deselect All</button>
+        </div>
+      </section>
+
+      <!-- Feature Bento Grid -->
+      <section id="features" class="landing-section">
+        <div class="landing-container">
+          <div class="section-head">
+            <span class="section-eyebrow">CAPABILITIES</span>
+            <h2 class="section-title">Engineered for high-trust code triage</h2>
+          </div>
+
+          <div class="bento-grid">
+            <div class="bento-card bento-wide">
+              <div class="bento-tag">INTAKE SAFETY</div>
+              <h3>Zero-Execution Safe Intake</h3>
+              <p>
+                Uploaded code is never imported, installed, or executed. Python files are parsed safely via <code>ast.parse()</code>
+                and plain-text matchers inside isolated temporary workspaces.
+              </p>
+            </div>
+            <div class="bento-card">
+              <div class="bento-tag">CREDENTIAL HYGIENE</div>
+              <h3>Secret Auto-Masking</h3>
+              <p>
+                API keys, bearer tokens, and private key blocks are redacted before findings are stored,
+                rendered in the UI, or sent to any external LLM.
+              </p>
+            </div>
+            <div class="bento-card">
+              <div class="bento-tag">PROMPT DEFENSE</div>
+              <h3>Prompt-Injection Hardened</h3>
+              <p>
+                Untrusted snippets are fenced inside strict data boundaries and capped at 32 KiB UTF-8
+                with project-specific stack &amp; risk profiles.
+              </p>
+            </div>
+            <div class="bento-card">
+              <div class="bento-tag">PATCH STUDIO</div>
+              <h3>Unified Diffs &amp; Patched .ZIP</h3>
+              <p>
+                Preview line-level diffs, approve fixes with explicit human confirmation, validate Python syntax
+                with automatic rollback, and download the patched archive.
+              </p>
+            </div>
+            <div class="bento-card bento-wide">
+              <div class="bento-tag">MODEL FLEXIBILITY</div>
+              <h3>Multi-Model AI or 100% Offline Rules</h3>
+              <p>
+                Connect Google Gemini, OpenAI-compatible APIs, or local Ollama in session memory—or run
+                completely offline with deterministic static and AST rules. API keys are never written to disk.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Honesty Edge Callout -->
+      <section id="security-philosophy" class="landing-section">
+        <div class="landing-container">
+          <div class="honesty-callout">
+            <div class="honesty-badge">THE HONESTY EDGE</div>
+            <div>
+              <h3>A clean scan never means 100% secure.</h3>
+              <p>
+                Static rules and AST heuristics catch known vulnerable patterns—they cannot prove the absence
+                of business-logic flaws or runtime misconfigurations. Every VibeCheck report explicitly discloses
+                files scanned, skipped paths, rules evaluated, and unverified findings.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="landing-footer">
+      <div class="landing-container landing-footer-inner">
+        <span>VibeCheck &mdash; Intake, Rescan &amp; Diff Verification Engine</span>
+        <div class="landing-footer-links">
+          <a href="/docs" target="_blank" rel="noopener">API Docs</a>
+          <a href="#security-philosophy">Scope &amp; Limitations</a>
+          <span class="mono-ok">v0.1.0 READY</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       VIEW 2: SPLIT-SCREEN AUTHENTICATION & GUEST DEMO
+       ========================================================= -->
+  <div id="view-auth" class="view-auth hidden">
+    <div class="auth-shell">
+      <div class="auth-left">
+        <div class="auth-top-bar">
+          <button id="btnAuthBack" class="btn btn-ghost btn-sm" type="button">&larr; Back to Home</button>
+          <button id="btnAuthTheme" class="btn btn-ghost btn-sm" type="button">Light Mode</button>
         </div>
 
-        <div id="proposalsListContainer" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;"></div>
-
-        <!-- Human Approval Gate -->
-        <div style="background: var(--bg-elevated); padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px;">
-          <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--text-main); cursor: pointer;">
-            <input type="checkbox" id="chkConfirmHumanApproval" style="width: 16px; height: 16px; cursor: pointer;">
-            I confirm explicit human approval to apply selected fixes strictly to an isolated sandbox copy.
-          </label>
-          <div style="font-size: 11px; color: var(--text-muted);">
-            Safety Invariant: Original source directory and git repository remain untouched. Changes are applied solely to an ephemeral, isolated workspace.
+        <div class="auth-card">
+          <div class="brand" style="margin-bottom: 18px;">
+            <div class="brand-mark">VC</div>
+            <div>
+              <div class="brand-name">VibeCheck</div>
+              <div class="brand-sub">Security Workbench Access</div>
+            </div>
           </div>
-          <div>
-            <button id="btnApplyRemediation" onclick="applyApprovedRemediations()" style="padding: 8px 16px; font-size: 13px; font-weight: 600; background: #2563eb; color: #fff; border: none; border-radius: var(--radius-sm); cursor: pointer;">
-              Apply Approved Fixes (Isolated Sandbox)
+
+          <div class="auth-tabs" role="tablist">
+            <button id="authTabSignIn" class="auth-tab active" type="button">Sign In</button>
+            <button id="authTabSignUp" class="auth-tab" type="button">Create Account</button>
+          </div>
+
+          <form id="authForm" class="auth-form" novalidate>
+            <label id="authNameGroup" class="modal-field hidden">
+              <span>Full Name</span>
+              <input id="authName" class="input" type="text" placeholder="Ada Lovelace" autocomplete="name">
+            </label>
+
+            <label class="modal-field">
+              <span>Work Email</span>
+              <input id="authEmail" class="input" type="email" placeholder="engineer@company.com" autocomplete="email" required>
+            </label>
+
+            <label class="modal-field">
+              <span>Password</span>
+              <div class="password-wrap">
+                <input id="authPassword" class="input" type="password" placeholder="Minimum 6 characters" autocomplete="current-password" required style="width: 100%; padding-right: 64px;">
+                <button id="btnTogglePassword" class="password-toggle" type="button">Show</button>
+              </div>
+            </label>
+
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); cursor: pointer;">
+              <input id="authRemember" type="checkbox" checked>
+              <span>Remember session in this browser</span>
+            </label>
+
+            <div id="authErrorBox" class="alert alert-error hidden" style="padding: 8px 12px; font-size: 12px;"></div>
+
+            <button id="btnAuthSubmit" class="btn btn-primary" type="submit" style="width: 100%; justify-content: center;">
+              Sign In to Workbench
+            </button>
+          </form>
+
+          <div class="auth-divider"><span>OR</span></div>
+
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <button id="btnAuthGuest" class="btn btn-teal" type="button" style="width: 100%; justify-content: center;">
+              Continue with Instant Demo / Guest Workspace
+            </button>
+            <button id="btnAuthGithub" class="btn btn-ghost" type="button" style="width: 100%; justify-content: center;">
+              Continue with GitHub (Simulated OAuth)
             </button>
           </div>
         </div>
-
-        <!-- Remediation Apply Result Banner -->
-        <div id="remediationApplyResult" style="display: none; margin-top: 14px; padding: 12px; background: var(--bg-surface); border: 1px solid var(--color-pass-border); border-radius: var(--radius-sm); font-size: 12px;">
-          <div style="font-weight: 700; color: var(--color-pass);" id="lblApplyResultStatus"></div>
-          <div style="margin-top: 4px; color: var(--text-muted);">Isolated Workspace: <code id="lblIsolatedWorkspace" style="color: var(--accent);"></code></div>
-          <div style="margin-top: 4px; color: var(--text-dim);" id="lblApplyAuditNote"></div>
-        </div>
       </div>
-    </section>
 
-    <!-- Section 4: Comparison Results Dashboard -->
-    <section id="resultsSection" style="display: none;">
-      <div class="section-title">
-        <span>04</span> Verification Findings & Diff Inspection
-      </div>
-      <div class="card">
-        <!-- Summary Counts -->
-        <div class="summary-tiles">
-          <div class="summary-tile">
-            <div id="sumBaseline" class="summary-num">0</div>
-            <div class="summary-label">Baseline Findings</div>
+      <aside class="auth-right" aria-label="Security posture highlights">
+        <div class="auth-preview-box">
+          <div class="hero-eyebrow" style="margin-bottom: 10px;">
+            <span class="hero-dot"></span>
+            <span>WORKSPACE GUARANTEES</span>
           </div>
-          <div class="summary-tile">
-            <div id="sumCurrent" class="summary-num">0</div>
-            <div class="summary-label">Current Findings</div>
-          </div>
-          <div class="summary-tile tile-resolved">
-            <div id="sumResolved" class="summary-num">0</div>
-            <div class="summary-label">Resolved</div>
-          </div>
-          <div class="summary-tile tile-still_present">
-            <div id="sumStillPresent" class="summary-num">0</div>
-            <div class="summary-label">Still Present</div>
-          </div>
-          <div class="summary-tile tile-new">
-            <div id="sumNew" class="summary-num">0</div>
-            <div class="summary-label">New Findings</div>
-          </div>
-          <div class="summary-tile tile-not_verifiable">
-            <div id="sumNotVerifiable" class="summary-num">0</div>
-            <div class="summary-label">Not Verifiable</div>
-          </div>
-        </div>
+          <h2 style="font-size: 22px; font-weight: 700; margin-bottom: 10px;">
+            Isolated verification before you merge.
+          </h2>
+          <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 20px;">
+            Every uploaded archive and cloned repository is analyzed in an ephemeral directory with strict
+            secret redaction and AST syntax verification.
+          </p>
 
-        <!-- Filter Controls -->
-        <div class="filter-bar">
-          <div class="filter-group">
-            <label for="filterDisposition" style="font-size: 11px;">Disposition:</label>
-            <select id="filterDisposition" onchange="renderFilteredFindings()">
-              <option value="ALL">All Dispositions</option>
-              <option value="RESOLVED">Resolved Only</option>
-              <option value="STILL_PRESENT">Still Present Only</option>
-              <option value="NEW">New Findings Only</option>
-              <option value="NOT_VERIFIABLE">Not Verifiable Only</option>
-            </select>
-          </div>
-          <div class="filter-group">
-            <label for="filterSeverity" style="font-size: 11px;">Severity:</label>
-            <select id="filterSeverity" onchange="renderFilteredFindings()">
-              <option value="ALL">All Severities</option>
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-            </select>
-          </div>
-          <div style="font-size: 12px; color: var(--text-muted);">
-            Showing <span id="lblMatchCount" style="font-weight: 700; color: var(--text-main);">0</span> items
-          </div>
-        </div>
-
-        <!-- Findings List -->
-        <div id="findingsContainer" class="findings-container"></div>
-
-        <!-- Limitations & Scan Completeness Notes -->
-        <div id="limitationsBox" class="limitations-box" style="display: none;">
-          <strong>Scanner & Verification Limitations:</strong>
-          <ul id="limitationsList"></ul>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <script>
-    const API_BASE = '/api/v1';
-    let currentComparison = null;
-    let availableScans = [];
-    let currentScanId = null;
-    let currentRepairPrompt = null;
-    let currentProposals = [];
-
-    // Initialize Dashboard
-    document.addEventListener('DOMContentLoaded', () => {
-      loadPhaseStatus();
-      loadScansList();
-    });
-
-    function showError(msg) {
-      const banner = document.getElementById('errorBanner');
-      banner.textContent = msg;
-      banner.style.display = 'block';
-      setTimeout(() => { banner.style.display = 'none'; }, 6000);
-    }
-
-    function showSuccess(msg) {
-      const banner = document.getElementById('successBanner');
-      banner.textContent = msg;
-      banner.style.display = 'block';
-      setTimeout(() => { banner.style.display = 'none'; }, 4000);
-    }
-
-    // 1. Fetch and render Phase 1-7 live statuses
-    async function loadPhaseStatus() {
-      const grid = document.getElementById('phaseGrid');
-      try {
-        const res = await fetch(`${API_BASE}/phases`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const phases = await res.json();
-
-        grid.innerHTML = phases.map(p => `
-          <div class="phase-card">
-            <div>
-              <div class="phase-num">Phase ${p.phase}</div>
-              <div class="phase-name">${escapeHtml(p.name)}</div>
+          <div class="auth-posture-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <span style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">POSTURE TELEMETRY</span>
+              <span class="badge badge-resolved">ISOLATED SANDBOX</span>
             </div>
-            <div>
-              <span class="status-pill status-${p.status.replace(/\s+/g, '_')}">${p.status}</span>
-              ${p.reason && p.status !== 'PASS' ? `<div style="font-size: 11px; color: var(--text-dim); margin-top: 6px; line-height: 1.2;">${escapeHtml(p.reason)}</div>` : ''}
+            <div style="display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px;">
+              <span style="font-family: var(--font-mono); font-size: 32px; font-weight: 700; color: var(--ok);">94</span>
+              <span style="font-size: 12px; color: var(--text-muted);">/ 100 post-patch score</span>
+            </div>
+            <div class="auth-trust-list">
+              <div>&#10003; API keys kept strictly in session memory</div>
+              <div>&#10003; Zip-Slip, symlink, and archive bomb rejection</div>
+              <div>&#10003; Before/after diff proof on every rescan</div>
             </div>
           </div>
-        `).join('');
-      } catch (err) {
-        grid.innerHTML = `<div style="color: var(--color-fail); font-size: 12px;">Failed to load live phase status from API: ${escapeHtml(err.message)}</div>`;
-      }
-    }
+        </div>
+      </aside>
+    </div>
+  </div>
 
-    // 2. Fetch recorded scans for select dropdown
-    async function loadScansList() {
-      const select = document.getElementById('selectBaselineScan');
-      try {
-        const res = await fetch(`${API_BASE}/scans`);
-        if (!res.ok) return;
-        availableScans = await res.json();
+  <!-- =========================================================
+       VIEW 3: MAIN SECURITY WORKBENCH (AUTHENTICATED / DEMO)
+       ========================================================= -->
+  <div id="view-workbench" class="view-workbench hidden">
+    <header class="topbar">
+      <div class="brand">
+        <button id="btnToggleSidebar" class="btn btn-ghost btn-sm" type="button" title="Toggle sidebar" aria-label="Toggle sidebar">
+          &#9776;
+        </button>
+        <div class="brand-mark">VC</div>
+        <div>
+          <div class="brand-name">VibeCheck</div>
+          <div class="brand-sub">Intake, Rescan & Diff Verification Engine</div>
+        </div>
+        <button id="btnBackToLanding" class="btn btn-ghost btn-sm" type="button" style="margin-left: 8px;">
+          Overview
+        </button>
+      </div>
 
-        if (availableScans.length === 0) {
-          select.innerHTML = '<option value="">-- No baseline scans recorded yet --</option>';
-          return;
-        }
+      <div class="topbar-right">
+        <div id="healthPill" class="health-pill" title="Backend API readiness status">
+          <span class="pulse-dot"></span>
+          <span id="healthText">Checking API...</span>
+        </div>
+        <button id="btnOpenLlmModal" class="btn btn-ghost btn-sm" type="button">
+          Model: <span id="llmModePill">Offline</span>
+        </button>
+        <button id="btnOpenPhases" class="btn btn-ghost btn-sm" type="button">
+          System Gates
+        </button>
+        <button id="btnThemeToggle" class="btn btn-ghost btn-sm" type="button" aria-label="Toggle color theme">
+          Light Mode
+        </button>
+        <div class="user-menu">
+          <div id="userAvatarInitials" class="user-avatar">GR</div>
+          <span id="userDisplayName" class="user-name">Guest</span>
+          <button id="btnLogout" class="btn btn-ghost btn-sm" type="button">Log Out</button>
+        </div>
+      </div>
+    </header>
 
-        select.innerHTML = availableScans.map(s => `
-          <option value="${escapeHtml(s.scan_id)}">
-            ${escapeHtml(s.project || 'Project')} — ${s.scan_id.substring(0, 16)}... (${s.findings ? s.findings.length : 0} findings)
-          </option>
-        `).join('');
-        if (!currentScanId && availableScans.length > 0) {
-          currentScanId = availableScans[0].scan_id;
-        }
-      } catch (err) {
-        console.warn('Could not load scans list:', err);
-      }
-    }
+    <div id="workbenchShell" class="shell">
+      <!-- Left Collapsible Sidebar: Samples & Scan History -->
+      <aside id="workbenchSidebar" class="sidebar">
+        <section class="sidebar-section">
+          <div class="panel-header" style="margin-bottom: 2px;">
+            <span class="panel-title">Quick Sample Lab</span>
+          </div>
+          <div id="samplesContainer" class="sample-actions">
+            <button id="btnSampleVuln" class="btn btn-ghost sample-btn" type="button" disabled>
+              <span>Scan Vulnerable Sample</span>
+              <span class="badge badge-critical">DEMO</span>
+            </button>
+            <button id="btnSampleClean" class="btn btn-ghost sample-btn" type="button" disabled>
+              <span>Scan Corrected Sample</span>
+              <span class="badge badge-resolved">CLEAN</span>
+            </button>
+            <button id="btnSampleCompare" class="btn btn-teal sample-btn" type="button" disabled>
+              <span>Compare Vulnerable vs. Corrected</span>
+              <span class="badge badge-resolved">DIFF</span>
+            </button>
+          </div>
+        </section>
 
-    // 3. Submit baseline scan
-    async function submitBaselineScan() {
-      const fileInput = document.getElementById('baselineFileInput');
-      const btn = document.getElementById('btnRunBaseline');
-      if (!fileInput.files || fileInput.files.length === 0) {
-        showError('Please select a project .zip archive to upload.');
-        return;
-      }
-
-      const file = fileInput.files[0];
-      const formData = new FormData();
-      formData.append('file', file);
-
-      btn.disabled = true;
-      btn.textContent = 'Scanning archive...';
-
-      try {
-        const res = await fetch(`${API_BASE}/scans`, {
-          method: 'POST',
-          body: formData,
-        });
-
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }));
-          throw new Error(errData.detail || `Upload failed with status ${res.status}`);
-        }
-
-        const scan = await res.json();
-        currentScanId = scan.scan_id;
-        currentRepairPrompt = scan.repair_prompt || '';
-        document.getElementById('txtRepairPrompt').value = currentRepairPrompt;
-        showSuccess(`Baseline scan ${scan.scan_id} completed successfully.`);
-
-        // Display scan metadata
-        document.getElementById('lblBaseId').textContent = scan.scan_id;
-        document.getElementById('lblBaseFindings').textContent = scan.findings ? scan.findings.length : 0;
-        document.getElementById('lblBaseFiles').textContent = scan.coverage ? scan.coverage.files_scanned : 0;
-        document.getElementById('baselineScanMeta').style.display = 'block';
-
-        // Refresh select dropdown
-        await loadScansList();
-        document.getElementById('selectBaselineScan').value = scan.scan_id;
-      } catch (err) {
-        showError(`Scan error: ${err.message}`);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Execute Baseline Security Scan';
-      }
-    }
-
-    async function toggleRepairPrompt() {
-      const box = document.getElementById('repairPromptBox');
-      if (box.style.display === 'none') {
-        if (!currentRepairPrompt && currentScanId) {
-          try {
-            const res = await fetch(`${API_BASE}/scans/${encodeURIComponent(currentScanId)}/repair-prompt`);
-            if (res.ok) {
-              const data = await res.json();
-              currentRepairPrompt = data.repair_prompt || '';
-              document.getElementById('txtRepairPrompt').value = currentRepairPrompt;
-            }
-          } catch (e) {
-            console.warn('Failed to fetch repair prompt', e);
-          }
-        }
-        box.style.display = 'block';
-      } else {
-        box.style.display = 'none';
-      }
-    }
-
-    function copyRepairPrompt() {
-      const txt = document.getElementById('txtRepairPrompt').value;
-      if (!txt) {
-        showError('No repair prompt available to copy.');
-        return;
-      }
-      navigator.clipboard.writeText(txt).then(() => {
-        showSuccess('Remediation prompt copied to clipboard.');
-      }).catch(() => {
-        showSuccess('Prompt ready for manual copy.');
-      });
-    }
-
-    async function loadRemediationProposals(scanId) {
-      if (!scanId) {
-        showError('Please select or execute a baseline scan first.');
-        return;
-      }
-      currentScanId = scanId;
-      const section = document.getElementById('remediationSection');
-      const container = document.getElementById('proposalsListContainer');
-      document.getElementById('lblRemediationScanId').textContent = scanId;
-      document.getElementById('remediationApplyResult').style.display = 'none';
-      document.getElementById('chkConfirmHumanApproval').checked = false;
-
-      try {
-        const res = await fetch(`${API_BASE}/scans/${encodeURIComponent(scanId)}/remediation/proposals`);
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }));
-          throw new Error(err.detail || `Failed to fetch proposals: ${res.status}`);
-        }
-        const data = await res.json();
-        currentProposals = data.proposals || [];
-
-        if (currentProposals.length === 0) {
-          container.innerHTML = `
-            <div class="empty-state" style="padding: 20px;">
-              <div class="empty-icon">✓</div>
-              <div>No remediation proposals needed or available for this scan.</div>
+        <section class="sidebar-section">
+          <div class="panel-header" style="margin-bottom: 2px;">
+            <span class="panel-title">Scan History</span>
+            <div style="display: flex; gap: 6px;">
+              <button id="btnRefreshHistory" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+              <button id="btnClearHistory" class="btn btn-ghost btn-sm" type="button">Clear</button>
             </div>
-          `;
-        } else {
-          container.innerHTML = currentProposals.map(p => `
-            <div style="background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; display: flex; gap: 12px; align-items: flex-start;">
-              <input type="checkbox" class="prop-checkbox" value="${escapeHtml(p.proposal_id)}" checked style="margin-top: 4px; width: 16px; height: 16px; cursor: pointer;">
-              <div style="flex: 1;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                  <span style="font-family: var(--font-mono); font-size: 11px; color: var(--accent);">${escapeHtml(p.rule_id)} &bull; ${escapeHtml(p.file_path)}</span>
-                  <span class="status-pill status-${p.severity ? p.severity.toUpperCase() : 'MEDIUM'}">${escapeHtml((p.severity || 'medium').toUpperCase())}</span>
+          </div>
+          <input
+            id="historySearch"
+            class="input"
+            type="search"
+            placeholder="Filter stored scans..."
+            style="width: 100%;"
+          >
+          <div id="historyList" class="history-list">
+            <div class="empty-state">No stored scans yet.</div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Main Security Workbench -->
+      <main class="workspace">
+        <div id="alertStack" class="alert-stack"></div>
+
+        <nav class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="intake" type="button">
+            1. Scan Intake
+          </button>
+          <button class="tab-btn" data-tab="findings" type="button">
+            2. Findings Inspector <span id="tabFindingsCount" class="tab-count">0</span>
+          </button>
+          <button class="tab-btn" data-tab="remediation" type="button">
+            3. Remediation &amp; Prompt
+          </button>
+          <button class="tab-btn" data-tab="compare" type="button">
+            4. Scan Comparison
+          </button>
+        </nav>
+
+        <!-- TAB 1: INTAKE -->
+        <section id="tab-intake" class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Archive Intake &amp; Static Analysis</span>
+            <span id="activeScanBadge" style="font-family: var(--font-mono); font-size: 12px; color: var(--text-muted);">
+              No active scan selected
+            </span>
+          </div>
+
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload project ZIP archive">
+            <div class="dropzone-icon">ZIP</div>
+            <div class="dropzone-title">Drop a project .zip archive here, or click to browse</div>
+            <div class="dropzone-sub">
+              Static plain-text &amp; AST inspection only — uploaded code is never executed or installed.
+            </div>
+            <input id="baselineFileInput" type="file" accept=".zip" class="hidden">
+            <div id="selectedFileChip" class="file-selected hidden"></div>
+          </div>
+
+          <div id="uploadProgressWrap" class="progress-wrap hidden">
+            <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary);">
+              <span id="uploadProgressLabel">Uploading archive...</span>
+              <span id="uploadProgressPct" style="font-family: var(--font-mono);">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="uploadProgressFill" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <div style="margin-top: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <button id="btnRunBaseline" class="btn btn-primary" type="button">
+              Run Security Scan
+            </button>
+            <span style="font-size: 12px; color: var(--text-muted);">
+              Supports JS, TS, Python (incl. AST), HTML, Vue, Svelte, JSON, YAML, TOML, .env &amp; SQL.
+            </span>
+          </div>
+
+          <div class="github-intake-card">
+            <div class="panel-header" style="margin-bottom: 8px;">
+              <span class="panel-title">Or Scan Public GitHub Repository (HTTPS Only)</span>
+              <span class="badge badge-info">SHALLOW CLONE</span>
+            </div>
+            <div class="github-intake-row">
+              <input
+                id="githubRepoUrl"
+                class="input"
+                type="url"
+                placeholder="https://github.com/owner/repository"
+                style="flex: 2; min-width: 240px;"
+              >
+              <input
+                id="githubBranch"
+                class="input"
+                type="text"
+                placeholder="Branch (optional, e.g. main)"
+                style="flex: 1; min-width: 150px;"
+              >
+              <button id="btnRunGithubScan" class="btn btn-teal" type="button">
+                Clone &amp; Scan Repo
+              </button>
+            </div>
+          </div>
+
+          <div class="guardrails-grid">
+            <div class="guardrail-chip">
+              <strong>Upload &amp; Bomb Caps</strong>
+              25 MB max archive &bull; 50 MB uncompressed &bull; 500 files
+            </div>
+            <div class="guardrail-chip">
+              <strong>Extraction Safety</strong>
+              Zip-Slip, absolute path, symlink &amp; binary rejection
+            </div>
+            <div class="guardrail-chip">
+              <strong>Secret Redaction</strong>
+              API keys, tokens &amp; private keys masked before storage
+            </div>
+            <div class="guardrail-chip">
+              <strong>Zero Execution</strong>
+              Strict plain-text + Python AST rule matching (19 rules)
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: SECURITY POSTURE & FINDINGS INSPECTOR -->
+        <section id="tab-findings" class="hidden" style="display: flex; flex-direction: column; gap: 16px;">
+          <div id="noScanLoaded" class="panel empty-state">
+            Upload a <code>.zip</code> archive, select a stored scan from Scan History, or run a Quick Sample to inspect security findings.
+          </div>
+
+          <div id="scanOverviewWrap" class="hidden" style="display: flex; flex-direction: column; gap: 16px;">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <span class="panel-title">Executive Security Posture</span>
+                  <div style="margin-top: 4px; font-size: 15px; font-weight: 700;">
+                    <span id="ovProjectName">Project</span>
+                    <code id="ovScanId" style="font-family: var(--font-mono); font-size: 12px; color: var(--accent); margin-left: 8px;"></code>
+                  </div>
                 </div>
-                <div style="font-weight: 600; font-size: 13px; color: var(--text-main); margin-bottom: 4px;">${escapeHtml(p.title)}</div>
-                <div style="font-size: 12px; color: var(--text-muted); background: var(--bg-elevated); padding: 8px 10px; border-radius: 4px; border: 1px solid var(--border); font-family: var(--font-mono); white-space: pre-wrap;">${escapeHtml(p.proposed_action)}</div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button id="btnGoToRemediation" class="btn btn-ghost btn-sm" type="button">View Repair Prompt</button>
+                  <button id="btnUseAsBaseline" class="btn btn-teal btn-sm" type="button">Compare This Scan</button>
+                </div>
               </div>
-            </div>
-          `).join('');
-        }
 
-        section.style.display = 'block';
-        section.scrollIntoView({ behavior: 'smooth' });
-      } catch (err) {
-        showError(`Error loading proposals: ${err.message}`);
-      }
-    }
+              <div class="posture-grid">
+                <div class="score-card">
+                  <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); font-weight: 700;">
+                    Static Posture Score
+                  </div>
+                  <div class="score-ring-row">
+                    <div id="postureScore" class="score-value">100</div>
+                    <span id="postureGrade" class="score-grade badge-resolved">LOW RISK</span>
+                  </div>
+                  <div id="postureNote" style="font-size: 11px; color: var(--text-muted);">
+                    Weighted by active static rule findings.
+                  </div>
+                </div>
 
-    function toggleSelectAllProposals() {
-      const boxes = document.querySelectorAll('.prop-checkbox');
-      if (boxes.length === 0) return;
-      const allChecked = Array.from(boxes).every(b => b.checked);
-      boxes.forEach(b => { b.checked = !allChecked; });
-    }
+                <div class="metrics-col">
+                  <div class="stat-tiles">
+                    <div class="stat-tile">
+                      <div id="statFindings" class="stat-num">0</div>
+                      <div class="stat-label">Findings</div>
+                    </div>
+                    <div class="stat-tile">
+                      <div id="statFiles" class="stat-num">0</div>
+                      <div class="stat-label">Files Scanned</div>
+                    </div>
+                    <div class="stat-tile">
+                      <div id="statLines" class="stat-num">0</div>
+                      <div class="stat-label">Lines Evaluated</div>
+                    </div>
+                    <div class="stat-tile">
+                      <div id="statRules" class="stat-num">0</div>
+                      <div class="stat-label">Rules Applied</div>
+                    </div>
+                  </div>
 
-    async function applyApprovedRemediations() {
-      if (!currentScanId) {
-        showError('No active baseline scan ID found.');
-        return;
-      }
-      const confirmed = document.getElementById('chkConfirmHumanApproval').checked;
-      const selectedBoxes = Array.from(document.querySelectorAll('.prop-checkbox:checked'));
-      const approvedIds = selectedBoxes.map(b => b.value);
-
-      if (approvedIds.length === 0) {
-        showError('Please select at least one proposal to apply.');
-        return;
-      }
-
-      if (!confirmed) {
-        showError('Explicit human approval required: Please check the approval confirmation box.');
-        return;
-      }
-
-      const btn = document.getElementById('btnApplyRemediation');
-      btn.disabled = true;
-      btn.textContent = 'Applying to isolated sandbox...';
-
-      try {
-        const res = await fetch(`${API_BASE}/scans/${encodeURIComponent(currentScanId)}/remediation/apply`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            approved_proposal_ids: approvedIds,
-            confirm_approval: true,
-          }),
-        });
-
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }));
-          throw new Error(errData.detail || `Apply failed with status ${res.status}`);
-        }
-
-        const result = await res.json();
-        showSuccess(`Applied ${result.applied_count} proposal(s) to isolated sandbox.`);
-
-        const resBox = document.getElementById('remediationApplyResult');
-        document.getElementById('lblApplyResultStatus').textContent = `Applied ${result.applied_count} proposal(s) successfully (${result.rejected_count} unapproved/rejected).`;
-        document.getElementById('lblIsolatedWorkspace').textContent = result.isolated_workspace;
-        document.getElementById('lblApplyAuditNote').textContent = result.audit_note;
-        resBox.style.display = 'block';
-      } catch (err) {
-        showError(`Remediation apply error: ${err.message}`);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Apply Approved Fixes (Isolated Sandbox)';
-      }
-    }
-
-    // 4. Submit rescan and run comparison
-    async function submitRescanAndCompare() {
-      const select = document.getElementById('selectBaselineScan');
-      const baselineId = select.value;
-      const fileInput = document.getElementById('rescanFileInput');
-      const btn = document.getElementById('btnRunRescan');
-
-      if (!baselineId) {
-        showError('Please execute or select a valid baseline scan first.');
-        return;
-      }
-
-      if (!fileInput.files || fileInput.files.length === 0) {
-        showError('Please select a corrected project .zip archive.');
-        return;
-      }
-
-      const file = fileInput.files[0];
-      const formData = new FormData();
-      formData.append('file', file);
-
-      btn.disabled = true;
-      btn.textContent = 'Ingesting rescan & running comparison...';
-
-      try {
-        const res = await fetch(`${API_BASE}/scans/${encodeURIComponent(baselineId)}/rescan`, {
-          method: 'POST',
-          body: formData,
-        });
-
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }));
-          throw new Error(errData.detail || `Rescan comparison failed with status ${res.status}`);
-        }
-
-        const compResult = await res.json();
-        showSuccess('Rescan comparison generated successfully.');
-        displayComparisonResult(compResult);
-      } catch (err) {
-        showError(`Rescan error: ${err.message}`);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Upload Rescan & Run Comparison';
-      }
-    }
-
-    // 5. Render Comparison Result
-    function displayComparisonResult(comp) {
-      currentComparison = comp;
-      document.getElementById('resultsSection').style.display = 'block';
-
-      // Summary counts
-      const s = comp.summary || {};
-      document.getElementById('sumBaseline').textContent = s.baseline_total ?? 0;
-      document.getElementById('sumCurrent').textContent = s.current_total ?? 0;
-      document.getElementById('sumResolved').textContent = s.resolved_count ?? 0;
-      document.getElementById('sumStillPresent').textContent = s.still_present_count ?? 0;
-      document.getElementById('sumNew').textContent = s.new_count ?? 0;
-      document.getElementById('sumNotVerifiable').textContent = s.not_verifiable_count ?? 0;
-
-      // Limitations
-      const limBox = document.getElementById('limitationsBox');
-      const limList = document.getElementById('limitationsList');
-      const allLims = (comp.limitations || []).concat(s.verification_limitations || []);
-      const uniqueLims = Array.from(new Set(allLims));
-
-      if (uniqueLims.length > 0) {
-        limList.innerHTML = uniqueLims.map(l => `<li>${escapeHtml(l)}</li>`).join('');
-        limBox.style.display = 'block';
-      } else {
-        limBox.style.display = 'none';
-      }
-
-      renderFilteredFindings();
-      document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
-    }
-
-    function renderFilteredFindings() {
-      if (!currentComparison) return;
-
-      const dispFilter = document.getElementById('filterDisposition').value;
-      const sevFilter = document.getElementById('filterSeverity').value;
-      const container = document.getElementById('findingsContainer');
-
-      const items = (currentComparison.findings || []).filter(item => {
-        if (dispFilter !== 'ALL' && item.disposition !== dispFilter.toLowerCase()) return false;
-        if (sevFilter !== 'ALL') {
-          const sevB = (item.severity_before || '').toUpperCase();
-          const sevA = (item.severity_after || '').toUpperCase();
-          if (sevB !== sevFilter && sevA !== sevFilter) return false;
-        }
-        return true;
-      });
-
-      document.getElementById('lblMatchCount').textContent = items.length;
-
-      if (items.length === 0) {
-        container.innerHTML = `
-          <div class="empty-state">
-            <div class="empty-icon">✓</div>
-            <div>No comparison findings match the selected filters.</div>
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = items.map(item => {
-        const dispUpper = (item.disposition || '').toUpperCase();
-        const sevBefore = item.severity_before ? item.severity_before.toUpperCase() : 'N/A';
-        const sevAfter = item.severity_after ? item.severity_after.toUpperCase() : 'N/A';
-        const locBefore = item.location_before ? `${escapeHtml(item.location_before.file_path)}:${item.location_before.line_start}` : 'N/A';
-        const locAfter = item.location_after ? `${escapeHtml(item.location_after.file_path)}:${item.location_after.line_start}` : 'N/A';
-
-        return `
-          <div class="finding-card disp-${dispUpper}">
-            <div class="finding-header">
-              <div class="finding-title-group">
-                <span class="finding-rule">${escapeHtml(item.rule_id || 'RULE-UNKNOWN')} &bull; ${escapeHtml(item.category || 'general')}</span>
-                <span class="finding-title">${escapeHtml(item.title || 'Security Finding')}</span>
-              </div>
-              <div class="pill-group">
-                <span class="status-pill status-${dispUpper === 'RESOLVED' ? 'PASS' : (dispUpper === 'STILL_PRESENT' ? 'FAIL' : (dispUpper === 'NEW' ? 'NEW' : 'NOT_IMPLEMENTED'))}">
-                  ${dispUpper.replace('_', ' ')}
-                </span>
+                  <div>
+                    <div id="severityBar" class="sev-bar" aria-label="Severity distribution"></div>
+                    <div id="severityPills" class="sev-pills" style="margin-top: 10px;"></div>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <!-- Diff Coordinate Table -->
-            <table class="diff-table">
-              <thead>
-                <tr>
-                  <th style="width: 140px;">Attribute</th>
-                  <th>Baseline Scan State</th>
-                  <th>Post-Remediation State</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>Severity</strong></td>
-                  <td>${sevBefore}</td>
-                  <td>${sevAfter}</td>
-                </tr>
-                <tr>
-                  <td><strong>Location</strong></td>
-                  <td><code>${locBefore}</code></td>
-                  <td><code>${locAfter}</code></td>
-                </tr>
-                ${item.evidence_before || item.evidence_after ? `
-                <tr>
-                  <td><strong>Evidence</strong></td>
-                  <td><div class="code-box">${escapeHtml(item.evidence_before || 'None')}</div></td>
-                  <td><div class="code-box">${escapeHtml(item.evidence_after || 'None')}</div></td>
-                </tr>
-                ` : ''}
-              </tbody>
-            </table>
-
-            <!-- Qualitative Match Rationale -->
-            ${item.match_rationale ? `
-              <div class="rationale-note">
-                <strong>Match Rationale:</strong> ${escapeHtml(item.match_rationale)}
+            <!-- Findings Inspector -->
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">Findings Inspector &amp; Remediation Diff</span>
+                <span id="findingsShownLabel" style="font-size: 12px; color: var(--text-muted);">0 shown</span>
               </div>
-            ` : ''}
 
-            <!-- Unverifiable Alert -->
-            ${item.unverifiable_reason ? `
-              <div class="unverifiable-alert">
-                <strong>Verification Warning:</strong> ${escapeHtml(item.unverifiable_reason)}
+              <div class="toolbar">
+                <input id="findingSearch" class="input" type="search" placeholder="Search rule ID, file path, title, or evidence...">
+                <select id="filterCategory" class="select">
+                  <option value="ALL">All Categories</option>
+                </select>
+                <select id="filterFile" class="select">
+                  <option value="ALL">All Files</option>
+                </select>
+                <button id="btnClearFilters" class="btn btn-ghost btn-sm" type="button">Reset Filters</button>
               </div>
-            ` : ''}
+
+              <div id="inspectorSplit" class="inspector-split">
+                <div id="findingsList" class="findings-list"></div>
+                <div id="findingDetailPane" class="detail-pane"></div>
+              </div>
+            </div>
+
+            <!-- Coverage & Limitations Disclosure -->
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">Coverage &amp; Honest Scope Limitations</span>
+                <span id="skippedCountLabel" style="font-family: var(--font-mono); font-size: 12px; color: var(--text-muted);"></span>
+              </div>
+              <ul id="scanLimitationsList" style="padding-left: 18px; color: var(--text-secondary); font-size: 13px; display: flex; flex-direction: column; gap: 4px;"></ul>
+              <div id="skippedFilesWrap" class="hidden" style="margin-top: 10px;">
+                <div style="font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Skipped Files:</div>
+                <div id="skippedFilesText" class="code-block" style="font-size: 11px;"></div>
+              </div>
+            </div>
           </div>
-        `;
-      }).join('');
-    }
+        </section>
 
-    function escapeHtml(str) {
-      if (!str) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-  </script>
+        <!-- TAB 3: REMEDIATION & AI PROMPT -->
+        <section id="tab-remediation" class="hidden" style="display: flex; flex-direction: column; gap: 16px;">
+          <div id="noRemediationScan" class="panel empty-state">
+            Select or run a scan first to view its consolidated AI repair prompt and human-reviewed remediation proposals.
+          </div>
+
+          <div id="remediationWrap" class="hidden" style="display: flex; flex-direction: column; gap: 16px;">
+            <div class="panel">
+              <div class="panel-header" style="margin-bottom: 10px;">
+                <div>
+                  <span class="panel-title">Consolidated AI Repair Prompt</span>
+                  <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px;">
+                    Prompt-injection-hardened advisory prompt bounded to 32 KiB with project profile &amp; masked credentials.
+                  </div>
+                </div>
+              </div>
+              <div class="code-viewer">
+                <div class="code-viewer-toolbar">
+                  <div class="code-viewer-meta">
+                    <span>repair-prompt.md</span>
+                    <span>&bull;</span>
+                    <span>markdown</span>
+                  </div>
+                  <button id="btnCopyPrompt" class="btn btn-primary btn-sm" type="button">Copy Repair Prompt</button>
+                </div>
+                <textarea id="txtRepairPrompt" class="prompt-textarea" readonly></textarea>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <span class="panel-title">Human-in-the-Loop Remediation Proposals</span>
+                  <div id="lblAdvisoryNotice" style="font-size: 12px; color: var(--warn); margin-top: 3px;">
+                    Advisory-only. Source code is never modified without explicit human approval.
+                  </div>
+                </div>
+                <button id="btnToggleSelectAllProps" class="btn btn-ghost btn-sm" type="button">Toggle All</button>
+              </div>
+
+              <div id="proposalsList" class="proposals-list"></div>
+
+              <div class="approval-gate">
+                <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                  <input id="chkHumanApproval" type="checkbox" style="width: 16px; height: 16px;">
+                  I confirm explicit human approval to stage selected proposals in an isolated sandbox copy.
+                </label>
+                <div style="font-size: 12px; color: var(--text-muted);">
+                  Safety Invariant: Original source files and Git repository remain completely untouched.
+                </div>
+                <div>
+                  <button id="btnApplyProposals" class="btn btn-primary" type="button">
+                    Apply Selected Fixes &amp; Rescan
+                  </button>
+                </div>
+              </div>
+
+              <div id="applyResultBox" class="fix-report-shell hidden" style="margin-top: 16px;">
+                <div class="fix-report-header">
+                  <div>
+                    <div class="section-eyebrow" style="margin-bottom: 4px;">SANDBOX PATCH &amp; VERIFICATION REPORT</div>
+                    <strong id="applyResultStatus" style="font-size: 15px; color: var(--text-primary);"></strong>
+                  </div>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button id="btnInspectRescan" class="btn btn-ghost btn-sm hidden" type="button">Inspect Verification Rescan</button>
+                    <a id="btnDownloadPatchedZip" class="btn btn-teal btn-sm hidden" href="#" download>Download Patched .ZIP</a>
+                  </div>
+                </div>
+
+                <div class="fix-kpi-strip">
+                  <div class="fix-kpi-card">
+                    <span class="fix-kpi-label">BEFORE SCAN</span>
+                    <div id="applyBeforeCount" class="fix-kpi-value tabular-nums">—</div>
+                    <span class="fix-kpi-sub">Total issues detected</span>
+                  </div>
+                  <div class="fix-kpi-card">
+                    <span class="fix-kpi-label">AFTER RESCAN</span>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                      <span id="applyAfterCount" class="fix-kpi-value tabular-nums">—</span>
+                      <span id="applyResolvedBadge" class="badge badge-resolved hidden">0 Resolved</span>
+                    </div>
+                    <span id="applyRescanMetrics" class="fix-kpi-sub tabular-nums"></span>
+                  </div>
+                  <div class="fix-kpi-card">
+                    <span class="fix-kpi-label">WORKSPACE &amp; SAFETY</span>
+                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                      <span class="badge badge-resolved">Original files untouched</span>
+                    </div>
+                    <span class="fix-kpi-sub" style="margin-top: 4px;">Sandbox: <code id="applyIsolatedPath"></code></span>
+                  </div>
+                </div>
+
+                <div id="applyAuditNote" class="fix-audit-banner"></div>
+                <div id="applyDiffsContainer" class="fix-cards-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: SCAN COMPARISON -->
+        <section id="tab-compare" class="hidden" style="display: flex; flex-direction: column; gap: 16px;">
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Rescan &amp; Baseline Comparison</span>
+            </div>
+
+            <div class="compare-controls">
+              <div style="background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; display: flex; flex-direction: column; gap: 10px;">
+                <strong style="font-size: 13px;">Compare Two Stored Scans</strong>
+                <label style="font-size: 12px; color: var(--text-secondary);">
+                  Baseline Scan
+                  <select id="cmpBaselineSelect" class="select" style="width: 100%; margin-top: 4px;"></select>
+                </label>
+                <label style="font-size: 12px; color: var(--text-secondary);">
+                  Target / Rescan
+                  <select id="cmpTargetSelect" class="select" style="width: 100%; margin-top: 4px;"></select>
+                </label>
+                <button id="btnCompareStored" class="btn btn-primary" type="button">Compare Selected Scans</button>
+              </div>
+
+              <div style="background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; display: flex; flex-direction: column; gap: 10px;">
+                <strong style="font-size: 13px;">Upload Corrected Archive for Rescan</strong>
+                <label style="font-size: 12px; color: var(--text-secondary);">
+                  Against Baseline Scan
+                  <select id="rescanBaselineSelect" class="select" style="width: 100%; margin-top: 4px;"></select>
+                </label>
+                <label style="font-size: 12px; color: var(--text-secondary);">
+                  Corrected Archive (.zip)
+                  <input id="rescanFileInput" class="input" type="file" accept=".zip" style="width: 100%; margin-top: 4px;">
+                </label>
+                <button id="btnRunRescan" class="btn btn-teal" type="button">Upload Rescan &amp; Compare</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="comparisonResultPanel" class="panel hidden">
+            <div class="panel-header">
+              <div>
+                <span class="panel-title">Verification Diff Results</span>
+                <div id="cmpMetaLine" style="font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); margin-top: 3px;"></div>
+              </div>
+              <span id="cmpStatusBadge" class="badge"></span>
+            </div>
+
+            <div class="compare-summary-tiles">
+              <div class="stat-tile"><div id="cmpBaseTotal" class="stat-num">0</div><div class="stat-label">Baseline</div></div>
+              <div class="stat-tile"><div id="cmpCurrTotal" class="stat-num">0</div><div class="stat-label">Current</div></div>
+              <div class="stat-tile"><div id="cmpResolved" class="stat-num" style="color: var(--ok);">0</div><div class="stat-label">Resolved</div></div>
+              <div class="stat-tile"><div id="cmpStillPresent" class="stat-num" style="color: var(--sev-critical);">0</div><div class="stat-label">Still Present</div></div>
+              <div class="stat-tile"><div id="cmpNew" class="stat-num" style="color: var(--accent);">0</div><div class="stat-label">New</div></div>
+              <div class="stat-tile"><div id="cmpNotVerifiable" class="stat-num" style="color: var(--warn);">0</div><div class="stat-label">Not Verifiable</div></div>
+            </div>
+
+            <div class="toolbar">
+              <select id="cmpFilterDisposition" class="select">
+                <option value="ALL">All Dispositions</option>
+                <option value="resolved">Resolved</option>
+                <option value="still_present">Still Present</option>
+                <option value="new">New</option>
+                <option value="not_verifiable">Not Verifiable</option>
+              </select>
+              <select id="cmpFilterSeverity" class="select">
+                <option value="ALL">All Severities</option>
+                <option value="CRITICAL">Critical</option>
+                <option value="HIGH">High</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="LOW">Low</option>
+                <option value="INFO">Info</option>
+              </select>
+              <span id="cmpCountLabel" style="font-size: 12px; color: var(--text-muted); margin-left: auto;">0 items</span>
+            </div>
+
+            <div id="cmpItemsContainer" style="display: flex; flex-direction: column; gap: 10px;"></div>
+
+            <div id="cmpLimitationsBox" class="hidden" style="margin-top: 14px; padding: 12px; border-radius: var(--radius-sm); background: var(--warn-bg); border: 1px solid var(--warn-border); font-size: 12px;">
+              <strong style="color: var(--warn);">Verification &amp; Coverage Limitations:</strong>
+              <ul id="cmpLimitationsList" style="padding-left: 18px; margin-top: 6px;"></ul>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- System Phase Gates Modal -->
+  <div id="phasesModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="phasesModalTitle">
+    <div class="modal">
+      <div class="panel-header">
+        <h2 id="phasesModalTitle" style="font-size: 16px; font-weight: 700;">VibeCheck Verification Gates (Phases 1–7)</h2>
+        <button id="btnClosePhases" class="btn btn-ghost btn-sm" type="button">Close</button>
+      </div>
+      <p style="font-size: 12px; color: var(--text-muted);">
+        Live verification gate status reported by <code>GET /api/v1/phases</code>.
+      </p>
+      <div id="phaseGrid" class="phase-grid"></div>
+    </div>
+  </div>
+
+  <!-- AI Model Config Modal (Session Memory Only) -->
+  <div id="llmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="llmModalTitle">
+    <div class="modal">
+      <div class="panel-header">
+        <h2 id="llmModalTitle" style="font-size: 16px; font-weight: 700;">AI Analyzer Model Configuration</h2>
+        <button id="btnCloseLlm" class="btn btn-ghost btn-sm" type="button">Close</button>
+      </div>
+      <p style="font-size: 12px; color: var(--text-muted);">
+        API keys stay strictly in browser session memory and are never persisted to disk or scan history.
+      </p>
+      <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px;">
+        <label class="modal-field">
+          <span>Provider</span>
+          <select id="llmProvider" class="select">
+            <option value="offline">Offline Deterministic Static + AST (Default)</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="openai">OpenAI / OpenAI-Compatible</option>
+            <option value="ollama">Ollama (Local)</option>
+          </select>
+        </label>
+        <label class="modal-field">
+          <span>Model Name</span>
+          <input id="llmModel" class="input" type="text" placeholder="e.g. gemini-2.5-flash, gpt-4o-mini, qwen2.5-coder:7b">
+        </label>
+        <label id="llmBaseUrlWrap" class="modal-field hidden">
+          <span>Base URL (OpenAI-compatible or Ollama)</span>
+          <input id="llmBaseUrl" class="input" type="url" placeholder="http://localhost:11434">
+        </label>
+        <label id="llmApiKeyWrap" class="modal-field hidden">
+          <span>API Key (Session Memory Only)</span>
+          <input id="llmApiKey" class="input" type="password" autocomplete="off" placeholder="Enter provider API key...">
+        </label>
+        <div id="llmTestStatus" class="code-block hidden" style="font-size: 12px;"></div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;">
+          <button id="btnTestLlm" class="btn btn-ghost" type="button">Test Connection</button>
+          <button id="btnSaveLlm" class="btn btn-primary" type="button">Save Session Config</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=20261205c"></script>
 </body>
 </html>

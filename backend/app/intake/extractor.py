@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 import io
 from pathlib import Path
 import re
-from typing import BinaryIO, List, Optional, Set, Union
+from typing import BinaryIO, List, Optional, Set, Tuple, Union
 import zipfile
 
 from backend.app.intake.config import (
@@ -27,6 +27,15 @@ from backend.app.intake.exceptions import (
 # PK\x05\x06: End of central directory (empty zip)
 # PK\x07\x08: Data descriptor
 ZIP_MAGIC_HEADERS = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
+
+# Reserved Windows device filenames that must never be created inside workspaces
+WINDOWS_RESERVED_NAMES = frozenset(
+    {
+        "CON", "PRN", "AUX", "NUL",
+        "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+    }
+)
 
 # Common code & web text extensions for line counting
 TEXT_EXTENSIONS = frozenset(
@@ -140,8 +149,9 @@ class SafeExtractor:
                         f"Archive entry count ({len(infolist)}) exceeds limit ({self.max_entries})"
                     )
 
+                seen_paths: Set[str] = set()
                 for info in infolist:
-                    self._process_entry(info, zf, dest_root, manifest)
+                    self._process_entry(info, zf, dest_root, manifest, seen_paths)
 
             return manifest
 
@@ -159,11 +169,18 @@ class SafeExtractor:
         zf: zipfile.ZipFile,
         dest_root: Path,
         manifest: ProjectManifest,
+        seen_paths: Optional[Set[str]] = None,
     ) -> None:
         """Inspect and safely write a single archive entry."""
         raw_name = info.filename
         if not raw_name:
             return
+
+        # 0. Reject encrypted ZIP entries cleanly
+        if info.flag_bits & 0x1:
+            raise InvalidArchiveError(
+                f"Encrypted ZIP entries are not supported: '{raw_name}'"
+            )
 
         # 1. Symlink and special file type check (POSIX external attribute)
         if self._is_symlink_or_special(info):
@@ -173,6 +190,19 @@ class SafeExtractor:
 
         # 2. Sanitize and validate path
         rel_posix_path = self._sanitize_path(raw_name)
+        if not rel_posix_path:
+            if info.is_dir():
+                return
+            raise SecurityViolationError(f"Invalid empty archive entry path: '{raw_name}'")
+
+        # 2b. Reject duplicate or case-colliding entries (prevents archive overwrite attacks)
+        if seen_paths is not None and not info.is_dir():
+            folded = rel_posix_path.casefold()
+            if folded in seen_paths:
+                raise SecurityViolationError(
+                    f"Duplicate or colliding archive entry path detected: '{rel_posix_path}'"
+                )
+            seen_paths.add(folded)
 
         # 3. Check for ignored directories (e.g., node_modules, .git)
         if self._should_ignore(rel_posix_path):
@@ -193,6 +223,12 @@ class SafeExtractor:
         if info.is_dir():
             target_path.mkdir(parents=True, exist_ok=True)
             return
+
+        # Fast-fail on declared uncompressed size (streaming check below still catches lying headers)
+        if info.file_size > self.max_file_bytes:
+            raise ArchiveLimitError(
+                f"Declared file size ({info.file_size} bytes) exceeds limit ({self.max_file_bytes} bytes)"
+            )
 
         # 6. Stream and write file with real-time size enforcement
         target_path.parent.mkdir(parents=True, exist_ok=True)
@@ -215,7 +251,10 @@ class SafeExtractor:
         )
 
     def _sanitize_path(self, raw_path: str) -> str:
-        """Normalize path separators and reject path traversal or absolute roots."""
+        """Normalize path separators and reject path traversal, control chars, or absolute roots."""
+        if any(ord(c) < 32 or ord(c) == 127 for c in raw_path):
+            raise SecurityViolationError("Archive entry path contains prohibited control characters")
+
         # Normalize backslashes (Windows) to forward slashes
         normalized = raw_path.replace("\\", "/").strip()
 
@@ -238,6 +277,14 @@ class SafeExtractor:
             raise SecurityViolationError(
                 f"Parent directory traversal ('..') is prohibited: '{raw_path}'"
             )
+
+        # Reject Windows reserved device filenames
+        for seg in segments:
+            stem = seg.split(".", 1)[0].upper()
+            if stem in WINDOWS_RESERVED_NAMES:
+                raise SecurityViolationError(
+                    f"Reserved system filename is prohibited in archive path: '{raw_path}'"
+                )
 
         if len(segments) > MAX_DIRECTORY_DEPTH:
             raise SecurityViolationError(
@@ -278,27 +325,32 @@ class SafeExtractor:
         line_count = 0 if is_text else None
 
         chunk_size = 64 * 1024  # 64 KB chunks
-        with zf.open(info, "r") as source_stream, open(target_path, "wb") as dest_stream:
-            while True:
-                chunk = source_stream.read(chunk_size)
-                if not chunk:
-                    break
+        try:
+            with zf.open(info, "r") as source_stream, open(target_path, "wb") as dest_stream:
+                while True:
+                    chunk = source_stream.read(chunk_size)
+                    if not chunk:
+                        break
 
-                bytes_written += len(chunk)
+                    bytes_written += len(chunk)
 
-                if bytes_written > self.max_file_bytes:
-                    raise ArchiveLimitError(
-                        f"Extracted file size ({bytes_written} bytes) exceeds limit ({self.max_file_bytes} bytes)"
-                    )
+                    if bytes_written > self.max_file_bytes:
+                        raise ArchiveLimitError(
+                            f"Extracted file size ({bytes_written} bytes) exceeds limit ({self.max_file_bytes} bytes)"
+                        )
 
-                if current_total_bytes + bytes_written > self.max_total_bytes:
-                    raise ArchiveLimitError(
-                        f"Total uncompressed archive size exceeds limit ({self.max_total_bytes} bytes)"
-                    )
+                    if current_total_bytes + bytes_written > self.max_total_bytes:
+                        raise ArchiveLimitError(
+                            f"Total uncompressed archive size exceeds limit ({self.max_total_bytes} bytes)"
+                        )
 
-                dest_stream.write(chunk)
-                if is_text:
-                    line_count += chunk.count(b"\n")
+                    dest_stream.write(chunk)
+                    if is_text:
+                        line_count += chunk.count(b"\n")
+        except Exception:
+            if target_path.exists():
+                target_path.unlink(missing_ok=True)
+            raise
 
         # Adjust line count for trailing non-empty line without newline
         if is_text and bytes_written > 0 and line_count == 0:
