@@ -16,6 +16,7 @@
     activeScan: null,
     selectedFindingId: null,
     severityFilter: "ALL",
+    hygieneOnlyFilter: false,
     diffLayout: "split", // "split" | "unified"
     proposals: [],
     comparison: null,
@@ -656,6 +657,7 @@
     const weights = { critical: 25, high: 15, medium: 7, low: 3, info: 1 };
     let penalty = 0;
     for (const f of findings) {
+      if ((f.category || "").toLowerCase() === "code_hygiene") continue;
       const sev = (f.severity || "medium").toLowerCase();
       penalty += weights[sev] || 5;
     }
@@ -678,6 +680,7 @@
   function setActiveScan(scan, opts = {}) {
     state.activeScan = scan;
     state.severityFilter = "ALL";
+    state.hygieneOnlyFilter = false;
     state.selectedFindingId = scan.findings && scan.findings.length > 0 ? scan.findings[0].id : null;
 
     $("activeScanBadge").textContent = `${scan.project} (${scan.scan_id})`;
@@ -726,23 +729,38 @@
               : "";
           }).join("");
 
+    const hygieneCount = findings.filter((f) => (f.category || "").toLowerCase() === "code_hygiene").length;
     const pillHtml = [
-      `<button class="sev-pill ${state.severityFilter === "ALL" ? "active" : ""}" data-sev="ALL" type="button">All (${total})</button>`,
+      `<button class="sev-pill ${state.severityFilter === "ALL" && !state.hygieneOnlyFilter ? "active" : ""}" data-sev="ALL" type="button">All (${total})</button>`,
       ...SEVERITIES.map(
         (sev) => `
-          <button class="sev-pill ${state.severityFilter === sev ? "active" : ""}" data-sev="${sev}" type="button">
+          <button class="sev-pill ${state.severityFilter === sev && !state.hygieneOnlyFilter ? "active" : ""}" data-sev="${sev}" type="button">
             <span style="width:8px; height:8px; border-radius:50%; background:${SEV_COLORS[sev]};"></span>
             ${sev.toUpperCase()} (${counts[sev]})
           </button>
         `
       ),
+      ...(hygieneCount > 0
+        ? [
+            `<button class="sev-pill ${state.hygieneOnlyFilter ? "active" : ""}" data-hygiene="1" type="button" title="Low-noise idiomatic library & code refactoring tips">
+              <span style="width:8px; height:8px; border-radius:50%; background:var(--accent);"></span>
+              Library &amp; Hygiene Tips (${hygieneCount})
+            </button>`,
+          ]
+        : []),
     ].join("");
     $("severityPills").innerHTML = pillHtml;
     $("severityPills")
       .querySelectorAll(".sev-pill")
       .forEach((pill) => {
         pill.addEventListener("click", () => {
-          state.severityFilter = pill.dataset.sev;
+          if (pill.dataset.hygiene) {
+            state.hygieneOnlyFilter = !state.hygieneOnlyFilter;
+            state.severityFilter = "ALL";
+          } else {
+            state.hygieneOnlyFilter = false;
+            state.severityFilter = pill.dataset.sev;
+          }
           renderScanOverview(scan);
         });
       });
@@ -754,7 +772,12 @@
     const prevCat = $("filterCategory").value;
     $("filterCategory").innerHTML =
       `<option value="ALL">All Categories</option>` +
-      categories.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      categories
+        .map((c) => {
+          const label = c === "code_hygiene" ? "Library & Hygiene Tips (code_hygiene)" : c;
+          return `<option value="${escapeHtml(c)}">${escapeHtml(label)}</option>`;
+        })
+        .join("");
     if (categories.includes(prevCat)) $("filterCategory").value = prevCat;
 
     const prevFile = $("filterFile").value;
@@ -786,6 +809,9 @@
     const fp = $("filterFile").value;
 
     return findings.filter((f) => {
+      if (state.hygieneOnlyFilter && (f.category || "").toLowerCase() !== "code_hygiene") {
+        return false;
+      }
       if (state.severityFilter !== "ALL" && (f.severity || "").toLowerCase() !== state.severityFilter) {
         return false;
       }
@@ -909,13 +935,17 @@
     listEl.innerHTML = items
       .map((f) => {
         const sev = (f.severity || "medium").toLowerCase();
+        const isHygiene = (f.category || "").toLowerCase() === "code_hygiene";
         const loc = f.location ? `${f.location.file_path}:${f.location.line_start ?? "?"}` : "unknown";
         const selected = f.id === state.selectedFindingId ? "selected" : "";
         return `
           <button class="finding-row ${selected}" data-finding-id="${escapeHtml(f.id)}" type="button">
             <div class="finding-row-top">
               <span class="finding-rule-id">${escapeHtml(f.rule_id)}</span>
-              <span class="badge badge-${escapeHtml(sev)}">${escapeHtml(sev)}</span>
+              <span style="display:inline-flex; gap:4px; align-items:center;">
+                ${isHygiene ? `<span class="badge badge-info" style="font-size:9.5px; padding:1px 6px;">HYGIENE</span>` : ""}
+                <span class="badge badge-${escapeHtml(sev)}">${escapeHtml(sev)}</span>
+              </span>
             </div>
             <div class="finding-row-title">${escapeHtml(f.title)}</div>
             <div class="finding-row-loc">${escapeHtml(loc)}</div>
@@ -938,6 +968,7 @@
   function renderFindingDetail(f) {
     const detailEl = $("findingDetailPane");
     const sev = (f.severity || "medium").toLowerCase();
+    const isHygiene = (f.category || "").toLowerCase() === "code_hygiene";
     const loc = f.location || {};
     const lineLabel =
       loc.line_start != null
@@ -998,7 +1029,7 @@
       <div>
         <div class="diff-header" style="margin-bottom:8px;">
           <strong style="font-size:12px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-secondary);">
-            Vulnerable vs. Remediated Diff
+            ${isHygiene ? "Current vs. Idiomatic Library Pattern" : "Vulnerable vs. Remediated Diff"}
           </strong>
           <div style="display:flex; gap:6px;">
             <button id="btnDiffSplit" class="btn btn-ghost btn-sm" type="button">${state.diffLayout === "split" ? "Unified Diff" : "Side-by-Side"}</button>
@@ -1015,11 +1046,11 @@
 
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
         <div>
-          <strong style="font-size:12px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-secondary);">Security Impact</strong>
+          <strong style="font-size:12px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-secondary);">${isHygiene ? "Why Messy / Bloat" : "Security Impact"}</strong>
           <p style="margin-top:5px; font-size:13px; color:var(--text-secondary);">${escapeHtml(f.impact)}</p>
         </div>
         <div>
-          <strong style="font-size:12px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-secondary);">Recommendation</strong>
+          <strong style="font-size:12px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-secondary);">${isHygiene ? "Recommended Library / Pattern" : "Recommendation"}</strong>
           <p style="margin-top:5px; font-size:13px; color:var(--text-secondary);">${escapeHtml(f.recommendation)}</p>
         </div>
       </div>

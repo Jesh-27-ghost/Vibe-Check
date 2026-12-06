@@ -33,6 +33,12 @@ from backend.scanners.rules.python_ast import (
     PythonASTCommandExecRule,
     PythonASTUnsafeDeserRule,
 )
+from backend.scanners.rules.code_hygiene import (
+    HandRolledAuthCryptoHygieneRule,
+    HandRolledSanitizationHygieneRule,
+    VerboseValidationBoilerplateRule,
+    OverlongTangledFunctionRule,
+)
 
 ALL_RULE_CLASSES: List[Type[BaseRule]] = [
     # A. Exposed Secrets
@@ -60,6 +66,11 @@ ALL_RULE_CLASSES: List[Type[BaseRule]] = [
     PythonASTTaintSQLiRule,
     PythonASTCommandExecRule,
     PythonASTUnsafeDeserRule,
+    # G. Smart Code Hygiene & Idiomatic Library Advisor
+    HandRolledAuthCryptoHygieneRule,
+    HandRolledSanitizationHygieneRule,
+    VerboseValidationBoilerplateRule,
+    OverlongTangledFunctionRule,
 ]
 
 
@@ -92,4 +103,8 @@ __all__ = [
     "PythonASTTaintSQLiRule",
     "PythonASTCommandExecRule",
     "PythonASTUnsafeDeserRule",
+    "HandRolledAuthCryptoHygieneRule",
+    "HandRolledSanitizationHygieneRule",
+    "VerboseValidationBoilerplateRule",
+    "OverlongTangledFunctionRule",
 ]

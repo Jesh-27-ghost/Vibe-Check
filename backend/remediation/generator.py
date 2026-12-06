@@ -412,7 +412,10 @@ class PromptSynthesizer:
         # 3. Pre-render individual finding blocks up to MAX_DISPLAYED_FINDINGS
         max_candidates = min(len(deduped_findings), MAX_DISPLAYED_FINDINGS)
         rendered_candidate_blocks = [
-            self._render_finding_block(deduped_findings[i], i + 1)
+            (
+                deduped_findings[i],
+                self._render_finding_block(deduped_findings[i], i + 1),
+            )
             for i in range(max_candidates)
         ]
 
@@ -420,7 +423,9 @@ class PromptSynthesizer:
         final_prompt: Optional[str] = None
 
         for k in range(max_candidates, -1, -1):
-            chosen_blocks = rendered_candidate_blocks[:k]
+            chosen_pairs = rendered_candidate_blocks[:k]
+            sec_blocks = [blk for f, blk in chosen_pairs if (f.category or "").lower() != "code_hygiene"]
+            hyg_blocks = [blk for f, blk in chosen_pairs if (f.category or "").lower() == "code_hygiene"]
 
             # Collect all budget-omitted findings
             budget_omitted_findings = deduped_findings[k:]
@@ -438,12 +443,22 @@ class PromptSynthesizer:
                 )
 
             findings_section = ""
-            if chosen_blocks:
-                findings_section = (
+            if sec_blocks:
+                findings_section += (
                     "## 2. Target Vulnerabilities to Remediate\n\n"
                     "<untrusted_finding_data>\n"
-                    + "\n".join(chosen_blocks)
+                    + "\n".join(sec_blocks)
                     + "\n</untrusted_finding_data>\n\n"
+                )
+            if hyg_blocks:
+                sec_heading = "## 3. Code Hygiene & Library Refactoring (Optional)" if sec_blocks else "## 2. Code Hygiene & Library Refactoring (Optional)"
+                findings_section += (
+                    f"{sec_heading}\n\n"
+                    "> Optional code-quality refactoring tips: simplify messy or reinvented helpers into\n"
+                    "> clean standard-library or idiomatic constructs without changing existing app behavior.\n\n"
+                    "<untrusted_hygiene_data>\n"
+                    + "\n".join(hyg_blocks)
+                    + "\n</untrusted_hygiene_data>\n\n"
                 )
 
             candidate_prompt = header + findings_section + truncation_notice + footer
@@ -658,13 +673,17 @@ class PromptSynthesizer:
                 f"````\n"
             )
 
+        is_hygiene = (finding.category or "").lower() == "code_hygiene"
+        impact_label = "Why Messy / Bloat" if is_hygiene else "Security Impact"
+        rec_label = "Recommended Library / Pattern" if is_hygiene else "Recommended Fix"
+
         return (
             f"<finding index=\"{index}\" id=\"{safe_id}\">\n"
             f"### Finding {index}: [{norm_severity}] {clean_title}\n"
             f"- **ID**: `{safe_id}` | **Rule**: `{clean_rule}` | **Severity**: `{norm_severity}`\n"
             f"- **File Location**: `{clean_path}` ({line_str})\n"
-            f"- **Security Impact**: {clean_impact}\n"
-            f"- **Recommended Fix**: {clean_rec}\n"
+            f"- **{impact_label}**: {clean_impact}\n"
+            f"- **{rec_label}**: {clean_rec}\n"
             f"{snippet_block}"
             f"{evidence_block}"
             f"- **Actionable Verification Steps**:\n"
