@@ -15,8 +15,11 @@ Verifies:
 
 import io
 from pathlib import Path
+import tempfile
 from typing import List, Optional
 import zipfile
+
+_TEMP_CHECK_ROOT = Path(tempfile.gettempdir()) / "vibecheck_checkpoint_scans"
 
 from fastapi.testclient import TestClient
 
@@ -279,7 +282,7 @@ class Phase2Check:
                 zf.writestr("huge.txt", "A" * 200)
 
             zip_buffer.seek(0)
-            temp_dest = REPO_ROOT / "temp_scans" / "check_oversize_test"
+            temp_dest = _TEMP_CHECK_ROOT / "check_oversize_test"
             temp_dest.mkdir(parents=True, exist_ok=True)
 
             try:
@@ -319,7 +322,7 @@ class Phase2Check:
                 zf.writestr("f2.txt", "2")
                 zf.writestr("f3.txt", "3")
 
-            temp_dest = REPO_ROOT / "temp_scans" / "check_zipbomb_test"
+            temp_dest = _TEMP_CHECK_ROOT / "check_zipbomb_test"
             temp_dest.mkdir(parents=True, exist_ok=True)
 
             try:
@@ -356,7 +359,7 @@ class Phase2Check:
             with zipfile.ZipFile(zip_buffer, "w") as zf:
                 zf.writestr("../../escaped.txt", "payload")
 
-            temp_dest = REPO_ROOT / "temp_scans" / "check_zipslip_test"
+            temp_dest = _TEMP_CHECK_ROOT / "check_zipslip_test"
             temp_dest.mkdir(parents=True, exist_ok=True)
 
             try:
@@ -396,7 +399,7 @@ class Phase2Check:
                 info.external_attr = 0o120777 << 16
                 zf.writestr(info, "/etc/passwd")
 
-            temp_dest = REPO_ROOT / "temp_scans" / "check_symlink_test"
+            temp_dest = _TEMP_CHECK_ROOT / "check_symlink_test"
             temp_dest.mkdir(parents=True, exist_ok=True)
 
             try:
@@ -459,7 +462,7 @@ class Phase2Check:
             from backend.app.intake import SafeExtractor
             import io
 
-            canary_marker = REPO_ROOT / "temp_scans" / "canary_executed.marker"
+            canary_marker = _TEMP_CHECK_ROOT / "canary_executed.marker"
             if canary_marker.exists():
                 canary_marker.unlink()
 
@@ -474,7 +477,7 @@ with open({repr(str(canary_marker))}, 'w') as f:
             with zipfile.ZipFile(zip_buffer, "w") as zf:
                 zf.writestr("exploit.py", malicious_code)
 
-            temp_dest = REPO_ROOT / "temp_scans" / "check_non_exec_test"
+            temp_dest = _TEMP_CHECK_ROOT / "check_non_exec_test"
             temp_dest.mkdir(parents=True, exist_ok=True)
 
             try:
