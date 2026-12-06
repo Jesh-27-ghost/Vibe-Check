@@ -10,7 +10,7 @@ VibeCheck inspects uploaded `.zip` archives and public HTTPS GitHub repositories
 ## Key Capabilities
 
 - **Hardened Code Intake (`.zip` + Public GitHub HTTPS):**
-  - Zip-slip, symlink, and archive-bomb protection (`25 MB` archive cap, `50 MB` uncompressed cap, `500` files max).
+  - Zip-slip, symlink, and archive-bomb protection (`1 GB` archive cap, `1 GB` uncompressed cap, `10,000` files max).
   - Public `https://github.com/owner/repo` shallow-clone intake (`--depth 1`, `shell=False`, SSRF/private-IP and argument-injection guards).
 - **Hybrid Security Scanner (19 Deterministic Rules + Python AST + Optional Live AI):**
   - **16 text/pattern rules** + **3 Python AST rules** (`VIBE-PY-AST-SQLI`, `VIBE-PY-AST-CMDI`, `VIBE-PY-AST-DESER`) across 5 categories (`hardcoded-secret`, `dangerous-js`, `injection`, `frontend-risk`, `insecure-config`).

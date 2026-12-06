@@ -210,7 +210,7 @@
             <h3 class="workflow-detail-title" id="wfTitle">Zero-execution .ZIP &amp; HTTPS GitHub repository staging</h3>
             <p class="workflow-detail-desc" id="wfDesc">
               Archives are streamed through magic-byte verification, zip-slip traversal blocks, symlink rejection,
-              and 25 MB / 500-file bomb caps. GitHub clones enforce HTTPS-only allowlists, shallow depth, and <code>shell=False</code>.
+              and 1 GB / 10,000-file bomb caps. GitHub clones enforce HTTPS-only allowlists, shallow depth, and <code>shell=False</code>.
             </p>
           </div>
         </div>
@@ -573,7 +573,7 @@
           <div class="guardrails-grid">
             <div class="guardrail-chip">
               <strong>Upload &amp; Bomb Caps</strong>
-              25 MB max archive &bull; 50 MB uncompressed &bull; 500 files
+              1 GB max archive &bull; 1 GB uncompressed &bull; 10,000 files
             </div>
             <div class="guardrail-chip">
               <strong>Extraction Safety</strong>

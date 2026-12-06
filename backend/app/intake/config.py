@@ -5,20 +5,20 @@ from pathlib import Path
 import tempfile
 
 # Size and entry limits (configurable via environment variables)
-# Default max upload: 25 MB
-MAX_UPLOAD_SIZE_BYTES = int(os.getenv("MAX_UPLOAD_SIZE_MB", "25")) * 1024 * 1024
+# Default max upload: 1 GB (1024 MB)
+MAX_UPLOAD_SIZE_BYTES = int(os.getenv("MAX_UPLOAD_SIZE_MB", "1024")) * 1024 * 1024
 
-# Default max archive entries: 500 files
-MAX_ARCHIVE_ENTRIES = int(os.getenv("MAX_ARCHIVE_ENTRIES", "500"))
+# Default max archive entries: 10,000 files
+MAX_ARCHIVE_ENTRIES = int(os.getenv("MAX_ARCHIVE_ENTRIES", "10000"))
 
-# Default max total uncompressed size: 50 MB
+# Default max total uncompressed size: 1 GB (1024 MB)
 MAX_TOTAL_UNCOMPRESSED_BYTES = (
-    int(os.getenv("MAX_TOTAL_UNCOMPRESSED_MB", "50")) * 1024 * 1024
+    int(os.getenv("MAX_TOTAL_UNCOMPRESSED_MB", "1024")) * 1024 * 1024
 )
 
-# Default max individual extracted file size: 5 MB
+# Default max individual extracted file size: 1 GB (1024 MB)
 MAX_INDIVIDUAL_FILE_BYTES = (
-    int(os.getenv("MAX_INDIVIDUAL_FILE_MB", "5")) * 1024 * 1024
+    int(os.getenv("MAX_INDIVIDUAL_FILE_MB", "1024")) * 1024 * 1024
 )
 
 # Directory traversal & tree depth limits

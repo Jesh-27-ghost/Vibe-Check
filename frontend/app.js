@@ -108,7 +108,7 @@
     "1": {
       kicker: "STAGE 01 — HARDENED INTAKE",
       title: "Zero-execution .ZIP & HTTPS GitHub repository staging",
-      desc: "Archives are streamed through magic-byte verification, zip-slip traversal blocks, symlink rejection, and 25 MB / 500-file bomb caps. GitHub clones enforce HTTPS-only allowlists, shallow depth, and shell=False.",
+      desc: "Archives are streamed through magic-byte verification, zip-slip traversal blocks, symlink rejection, and 1 GB / 10,000-file bomb caps. GitHub clones enforce HTTPS-only allowlists, shallow depth, and shell=False.",
     },
     "2": {
       kicker: "STAGE 02 — HYBRID SCAN & MASKING",

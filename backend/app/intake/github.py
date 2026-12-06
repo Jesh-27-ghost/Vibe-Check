@@ -261,7 +261,7 @@ class GitHubIntake:
             )
 
         if len(resp.content) > MAX_UPLOAD_SIZE_BYTES:
-            raise ArchiveLimitError("GitHub repository archive exceeds maximum 25 MB size limit.")
+            raise ArchiveLimitError("GitHub repository archive exceeds maximum 1 GB size limit.")
 
         tmp_zip = dest_root.parent / f"{dest_root.name}_zipball.zip"
         try:
