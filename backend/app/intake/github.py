@@ -8,6 +8,7 @@ import shutil
 import subprocess
 from typing import Optional, Set, Tuple
 from urllib.parse import urlparse
+import httpx
 
 from backend.app.intake.config import (
     DISALLOWED_EXTENSIONS,
@@ -16,6 +17,7 @@ from backend.app.intake.config import (
     MAX_DIRECTORY_DEPTH,
     MAX_INDIVIDUAL_FILE_BYTES,
     MAX_TOTAL_UNCOMPRESSED_BYTES,
+    MAX_UPLOAD_SIZE_BYTES,
 )
 from backend.app.intake.exceptions import (
     ArchiveLimitError,
@@ -23,7 +25,7 @@ from backend.app.intake.exceptions import (
     SecurityViolationError,
     UnsupportedFileTypeError,
 )
-from backend.app.intake.extractor import TEXT_EXTENSIONS, ManifestFile, ProjectManifest
+from backend.app.intake.extractor import TEXT_EXTENSIONS, ManifestFile, ProjectManifest, SafeExtractor
 
 DEFAULT_CLONE_TIMEOUT_SECONDS = int(os.getenv("VIBECHECK_GIT_CLONE_TIMEOUT_SECONDS", "30"))
 
@@ -180,6 +182,7 @@ class GitHubIntake:
         env["GIT_TERMINAL_PROMPT"] = "0"
         env["GIT_ASKPASS"] = "echo"
 
+        used_zipball = False
         try:
             proc = subprocess.run(
                 cmd,
@@ -195,11 +198,12 @@ class GitHubIntake:
                 f"GitHub repository clone timed out after {self.timeout_seconds} seconds."
             )
         except FileNotFoundError:
-            raise InvalidArchiveError("Git CLI is not installed on this server.")
+            self._download_github_zipball(canonical_url, owner, repo, safe_branch, dest_root)
+            used_zipball = True
         except Exception:
             raise InvalidArchiveError("Failed to execute git clone for repository intake.")
 
-        if proc.returncode != 0:
+        if not used_zipball and proc.returncode != 0:
             # Never leak local workspace paths or tokens in stderr
             raise InvalidArchiveError(
                 f"Unable to clone repository '{owner}/{repo}'. Verify the repository is public and the branch exists."
@@ -213,6 +217,63 @@ class GitHubIntake:
         manifest = self._build_manifest_and_enforce_limits(dest_root)
         project_name = f"{owner}-{repo}"[:64]
         return project_name, manifest
+
+    def _download_github_zipball(
+        self,
+        canonical_url: str,
+        owner: str,
+        repo: str,
+        safe_branch: Optional[str],
+        dest_root: Path,
+    ) -> None:
+        """Pure-HTTPS fallback when git CLI is unavailable (e.g. serverless environments)."""
+        host = (urlparse(canonical_url).hostname or "").lower()
+        if host != "github.com":
+            raise InvalidArchiveError("Git CLI is not installed on this server for non-github.com hosts.")
+
+        ref_suffix = f"/{safe_branch}" if safe_branch else ""
+        zip_url = f"https://api.github.com/repos/{owner}/{repo}/zipball{ref_suffix}"
+        allowed_zip_hosts = {"api.github.com", "github.com", "codeload.github.com", "objects.githubusercontent.com"}
+
+        try:
+            with httpx.Client(timeout=self.timeout_seconds, follow_redirects=True) as client:
+                resp = client.get(
+                    zip_url,
+                    headers={
+                        "User-Agent": "VibeCheck-Scanner/1.0",
+                        "Accept": "application/vnd.github+json",
+                    },
+                )
+        except httpx.TimeoutException:
+            raise InvalidArchiveError(
+                f"GitHub archive download timed out after {self.timeout_seconds} seconds."
+            )
+        except Exception:
+            raise InvalidArchiveError(f"Failed to download public repository '{owner}/{repo}' from GitHub.")
+
+        final_host = (resp.url.host or "").lower()
+        if final_host not in allowed_zip_hosts:
+            raise SecurityViolationError(f"Blocked unexpected redirect host '{final_host}' during GitHub archive fetch.")
+
+        if resp.status_code != 200:
+            raise InvalidArchiveError(
+                f"Unable to fetch repository '{owner}/{repo}'. Verify the repository is public and the branch exists."
+            )
+
+        if len(resp.content) > MAX_UPLOAD_SIZE_BYTES:
+            raise ArchiveLimitError("GitHub repository archive exceeds maximum 25 MB size limit.")
+
+        tmp_zip = dest_root.parent / f"{dest_root.name}_zipball.zip"
+        try:
+            tmp_zip.write_bytes(resp.content)
+            extractor = SafeExtractor(
+                max_entries=self.max_entries,
+                max_total_bytes=self.max_total_bytes,
+                max_file_bytes=self.max_file_bytes,
+            )
+            extractor.extract(tmp_zip, dest_root)
+        finally:
+            tmp_zip.unlink(missing_ok=True)
 
     def _build_manifest_and_enforce_limits(self, dest_root: Path) -> ProjectManifest:
         """Walk cloned workspace, strip symlinks/ignored dirs, and enforce file/byte caps."""

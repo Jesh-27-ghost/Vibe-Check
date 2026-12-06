@@ -158,3 +158,27 @@ def test_llm_analyzer_discovers_findings_when_static_findings_empty(tmp_path: Pa
     assert result_findings[0].location.file_path == "src/proxy.py"
     assert result_findings[0].location.line_start == 2
     assert "discovered 1 AI finding(s)" in note
+
+
+def test_github_intake_falls_back_to_https_zipball_when_git_missing(tmp_path: Path):
+    from unittest.mock import MagicMock, patch
+    from backend.app.intake.github import GitHubIntake
+
+    zip_bytes = _make_zip({"owner-repo-123/app.py": "print('hello')\n"})
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.content = zip_bytes
+    mock_resp.url = MagicMock()
+    mock_resp.url.host = "codeload.github.com"
+
+    intake = GitHubIntake()
+    dest = tmp_path / "repo_dest"
+    dest.mkdir()
+    with patch("subprocess.run", side_effect=FileNotFoundError("git not found")), patch(
+        "httpx.Client.get", return_value=mock_resp
+    ):
+        proj, manifest = intake.clone_and_manifest("https://github.com/owner/repo", dest)
+
+    assert proj == "owner-repo"
+    assert len(manifest.files) == 1
+    assert manifest.files[0].relative_path.endswith("app.py")
