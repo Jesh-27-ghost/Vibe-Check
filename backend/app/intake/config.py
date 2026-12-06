@@ -8,8 +8,8 @@ import tempfile
 # Default max upload: 1 GB (1024 MB)
 MAX_UPLOAD_SIZE_BYTES = int(os.getenv("MAX_UPLOAD_SIZE_MB", "1024")) * 1024 * 1024
 
-# Default max archive entries: 10,000 files
-MAX_ARCHIVE_ENTRIES = int(os.getenv("MAX_ARCHIVE_ENTRIES", "10000"))
+# Default max archive entries: 500 files
+MAX_ARCHIVE_ENTRIES = int(os.getenv("MAX_ARCHIVE_ENTRIES", "500"))
 
 # Default max total uncompressed size: 1 GB (1024 MB)
 MAX_TOTAL_UNCOMPRESSED_BYTES = (
