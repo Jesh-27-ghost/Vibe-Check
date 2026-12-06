@@ -134,7 +134,7 @@ body {
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 a {
@@ -2128,7 +2128,7 @@ a {
 }
 
 html[data-theme="light"] .obsidian-hero {
-  background: var(--bg-app);
+  background: var(--bg-canvas);
 }
 
 .obsidian-backdrop {
@@ -2167,20 +2167,18 @@ html[data-theme="light"] .obsidian-backdrop {
 
 .scroll-choreography-track {
   position: relative;
-  min-height: 210vh;
-  padding: 64px 0;
+  padding: 72px 0;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
   background: #090A0F;
 }
 
 html[data-theme="light"] .scroll-choreography-track {
-  background: var(--bg-subtle);
+  background: var(--bg-elevated);
 }
 
 .scroll-choreography-sticky {
-  position: sticky;
-  top: 76px;
+  position: relative;
 }
 
 .choreo-grid {

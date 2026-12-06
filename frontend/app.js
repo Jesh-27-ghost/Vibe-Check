@@ -337,8 +337,9 @@
       requestAnimationFrame(() => {
         ticking = false;
         const rect = track.getBoundingClientRect();
-        const scrollable = Math.max(1, track.offsetHeight - window.innerHeight);
-        const progress = Math.max(0, Math.min(1, -rect.top / scrollable));
+        const startY = window.innerHeight * 0.72;
+        const endY = -rect.height * 0.25;
+        const progress = Math.max(0, Math.min(1, (startY - rect.top) / Math.max(1, startY - endY)));
         const stageIdx = Math.min(STAGES.length - 1, Math.floor(progress * STAGES.length));
         setStage(stageIdx, Math.max(25, progress * 100));
       });
