@@ -75,7 +75,7 @@
             </div>
             <div class="hero-metrics-strip">
               <div class="hero-metric">
-                <span class="hero-metric-val">23</span>
+                <span id="heroRulesCount" class="hero-metric-val">100</span>
                 <span class="hero-metric-lbl">Static + AST Rules</span>
               </div>
               <div class="hero-metric">
@@ -348,7 +348,7 @@
               <div class="pricing-price">&#8377;0<span>/forever</span></div>
               <p class="pricing-desc">Deterministic static + AST scans, secret masking, and <code>code_hygiene</code> tips.</p>
               <ul class="pricing-list">
-                <li>23 static &amp; AST security + hygiene rules</li>
+                <li id="pricingRulesCount">100 static &amp; AST security + hygiene rules</li>
                 <li>32 KiB injection-hardened repair prompt</li>
                 <li>Before/after rescan diff verification</li>
               </ul>
@@ -708,7 +708,7 @@
             </div>
             <div class="guardrail-chip">
               <strong>Zero Execution</strong>
-              Strict plain-text + Python AST rule matching (23 rules)
+              Strict plain-text + Python AST rule matching (<span id="intakeRulesCount">100</span> rules)
             </div>
           </div>
         </section>

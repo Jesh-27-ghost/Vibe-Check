@@ -142,8 +142,8 @@ class ScannerEngine:
             if not target_file.is_file():
                 continue
 
-            # Check if any rule supports this file extension
-            ext = target_file.suffix.lower()
+            # Check if any rule supports this file extension (or exact filename like Dockerfile)
+            ext = target_file.suffix.lower() or target_file.name.lower()
             applicable_rules = self._rule_ext_map.get(ext, [])
             if not applicable_rules:
                 skipped_files.append(clean_rel)

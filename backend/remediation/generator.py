@@ -313,7 +313,11 @@ class PromptSynthesizer:
     ) -> str:
         """Generate an honest, limited-scope advisory when zero findings are reported."""
         files_count = coverage.files_scanned if coverage and coverage.files_scanned is not None else 0
-        rules_count = coverage.rules_evaluated if coverage and coverage.rules_evaluated is not None else 16
+        if coverage and coverage.rules_evaluated is not None:
+            rules_count = coverage.rules_evaluated
+        else:
+            from backend.scanners.rules import ALL_RULE_CLASSES
+            rules_count = len(ALL_RULE_CLASSES)
         lines_count = coverage.total_lines if coverage and coverage.total_lines is not None else "N/A"
 
         skipped_snippet, _, _ = format_skipped_files(
@@ -747,7 +751,11 @@ class PromptSynthesizer:
     ) -> str:
         """Render limitations, coverage metrics, and the zero-unverified-fix disclaimer."""
         files_count = coverage.files_scanned if coverage and coverage.files_scanned is not None else 0
-        rules_count = coverage.rules_evaluated if coverage and coverage.rules_evaluated is not None else 16
+        if coverage and coverage.rules_evaluated is not None:
+            rules_count = coverage.rules_evaluated
+        else:
+            from backend.scanners.rules import ALL_RULE_CLASSES
+            rules_count = len(ALL_RULE_CLASSES)
         lines_count = coverage.total_lines if coverage and coverage.total_lines is not None else "N/A"
 
         lims = limitations or [

@@ -124,7 +124,8 @@ def sanitize_html_text(raw: str) -> str:
     scan2 = ScanResponse(scan_id="scan_hyg_2", project="messy-app", status="completed", coverage=cov2, findings=f2)
 
     diff = ScanComparator().compare(scan1, scan2)
-    assert diff.summary.resolved_count == 2
+    assert diff.summary.resolved_count == len(f1)
+    assert diff.summary.resolved_count >= 2
     assert diff.summary.still_present_count == 0
     assert diff.summary.new_count == 0
 

@@ -39,6 +39,11 @@ from backend.scanners.rules.code_hygiene import (
     VerboseValidationBoilerplateRule,
     OverlongTangledFunctionRule,
 )
+from backend.scanners.rules.injection_extended import INJECTION_EXTENDED_RULES
+from backend.scanners.rules.crypto_auth_extended import CRYPTO_AUTH_EXTENDED_RULES
+from backend.scanners.rules.systems_resilience import SYSTEMS_RESILIENCE_RULES
+from backend.scanners.rules.supply_chain_iac import SUPPLY_CHAIN_IAC_RULES
+from backend.scanners.rules.code_hygiene_extended import CODE_HYGIENE_EXTENDED_RULES
 
 ALL_RULE_CLASSES: List[Type[BaseRule]] = [
     # A. Exposed Secrets
@@ -71,6 +76,12 @@ ALL_RULE_CLASSES: List[Type[BaseRule]] = [
     HandRolledSanitizationHygieneRule,
     VerboseValidationBoilerplateRule,
     OverlongTangledFunctionRule,
+    # H. Extended Domain Packs (Injection, Crypto/Auth, Systems, Supply-Chain/IaC, Hygiene)
+    *INJECTION_EXTENDED_RULES,
+    *CRYPTO_AUTH_EXTENDED_RULES,
+    *SYSTEMS_RESILIENCE_RULES,
+    *SUPPLY_CHAIN_IAC_RULES,
+    *CODE_HYGIENE_EXTENDED_RULES,
 ]
 
 
