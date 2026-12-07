@@ -77,29 +77,50 @@
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   }
 
-  // --- Theme & Navigation ---
+  // --- Theme, Spotlight & Navigation ---
   function initTheme() {
-    const saved = localStorage.getItem("vibecheck_theme") || "dark";
-    applyTheme(saved);
-    $("btnThemeToggle").addEventListener("click", () => {
-      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      applyTheme(next);
-    });
+    applyTheme("dark");
+    initCursorSpotlight();
   }
 
-  function applyTheme(theme) {
-    document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("vibecheck_theme", theme);
-    const label = theme === "dark" ? "Light Mode" : "Dark Mode";
-    if ($("btnThemeToggle")) $("btnThemeToggle").textContent = label;
-    if ($("btnLandingTheme")) $("btnLandingTheme").textContent = label;
-    if ($("btnAuthTheme")) $("btnAuthTheme").textContent = label;
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", "dark");
+    localStorage.setItem("vibecheck_theme", "dark");
+  }
+
+  function initCursorSpotlight() {
+    const spot = $("cursorSpotlight");
+    if (!spot) return;
+    let raf = null;
+    let mx = "50vw";
+    let my = "28vh";
+    window.addEventListener(
+      "pointermove",
+      (ev) => {
+        mx = `${ev.clientX}px`;
+        my = `${ev.clientY}px`;
+        if (raf) return;
+        raf = requestAnimationFrame(() => {
+          raf = null;
+          spot.style.setProperty("--mx", mx);
+          spot.style.setProperty("--my", my);
+        });
+      },
+      { passive: true }
+    );
   }
 
   function showView(viewName) {
     ["landing", "auth", "workbench"].forEach((v) => {
       const el = $(`view-${v}`);
-      if (el) el.classList.toggle("hidden", v !== viewName);
+      if (!el) return;
+      const show = v === viewName;
+      el.classList.toggle("hidden", !show);
+      if (show) {
+        el.classList.remove("view-enter");
+        void el.offsetWidth;
+        el.classList.add("view-enter");
+      }
     });
     window.scrollTo({ top: 0, behavior: "instant" });
   }
@@ -611,9 +632,55 @@
     }
   }
 
+  let _telemetryTimer = null;
+
+  function setPipelineStage(stageNum, labelText, pct) {
+    const wrap = $("uploadProgressWrap");
+    const lbl = $("uploadProgressLabel");
+    const pctEl = $("uploadProgressPct");
+    const fill = $("uploadProgressFill");
+    if (wrap) wrap.classList.remove("hidden");
+    if (lbl && labelText) lbl.textContent = labelText;
+    if (pctEl && typeof pct === "number") pctEl.textContent = `${pct}%`;
+    if (fill && typeof pct === "number") fill.style.width = `${pct}%`;
+
+    document.querySelectorAll("#scanPipelineSteps .pipe-step").forEach((el) => {
+      const idx = Number(el.dataset.pipe || "0");
+      el.classList.toggle("done", idx < stageNum);
+      el.classList.toggle("active", idx === stageNum);
+    });
+  }
+
+  function startScanTelemetry(initialLabel) {
+    clearInterval(_telemetryTimer);
+    let step = 1;
+    const labels = [
+      "[1/4] Isolating workspace (0 executions)...",
+      "[2/4] Redacting secrets & tokens...",
+      "[3/4] Checking unsafe defaults & code_hygiene...",
+      "[4/4] Compiling consolidated repair prompt...",
+    ];
+    setPipelineStage(1, initialLabel || labels[0], 22);
+    _telemetryTimer = setInterval(() => {
+      step = Math.min(4, step + 1);
+      setPipelineStage(step, labels[step - 1], step * 23);
+    }, 280);
+  }
+
+  function finishScanTelemetry() {
+    clearInterval(_telemetryTimer);
+    _telemetryTimer = null;
+    setPipelineStage(5, "Verification telemetry complete.", 100);
+    setTimeout(() => {
+      const wrap = $("uploadProgressWrap");
+      if (wrap) wrap.classList.add("hidden");
+    }, 450);
+  }
+
   async function runSampleScan(sampleName) {
     const btn = sampleName === "vulnerable" ? $("btnSampleVuln") : $("btnSampleClean");
     btn.disabled = true;
+    startScanTelemetry(`Scanning '${sampleName}' sample in isolated workspace...`);
     try {
       const res = await fetch(`${API_BASE}/samples/${encodeURIComponent(sampleName)}/analyze`, {
         method: "POST",
@@ -623,11 +690,13 @@
         throw new Error(err.detail || "Sample scan failed");
       }
       const scan = await res.json();
+      finishScanTelemetry();
       showAlert("success", `Sample '${sampleName}' scanned (${scan.findings.length} findings).`);
       await loadScanHistory(scan.scan_id);
       setActiveScan(scan);
       switchTab("findings");
     } catch (err) {
+      finishScanTelemetry();
       showAlert("error", `Sample scan failed: ${err.message}`);
     } finally {
       btn.disabled = false;
@@ -1174,13 +1243,14 @@
     }
 
     listEl.innerHTML = items
-      .map((f) => {
+      .map((f, idx) => {
         const sev = (f.severity || "medium").toLowerCase();
         const isHygiene = (f.category || "").toLowerCase() === "code_hygiene";
         const loc = f.location ? `${f.location.file_path}:${f.location.line_start ?? "?"}` : "unknown";
         const selected = f.id === state.selectedFindingId ? "selected" : "";
+        const delayMs = Math.min(idx * 24, 240);
         return `
-          <button class="finding-row ${selected}" data-finding-id="${escapeHtml(f.id)}" type="button">
+          <button class="finding-row ${selected}" style="animation-delay:${delayMs}ms" data-finding-id="${escapeHtml(f.id)}" type="button">
             <div class="finding-row-top">
               <span class="finding-rule-id">${escapeHtml(f.rule_id)}</span>
               <span style="display:inline-flex; gap:4px; align-items:center;">

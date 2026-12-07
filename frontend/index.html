@@ -7,9 +7,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/styles.css?v=20261207d">
+  <link rel="stylesheet" href="/static/styles.css?v=20261207e">
 </head>
 <body>
+  <div id="cursorSpotlight" class="cursor-spotlight" aria-hidden="true"></div>
 
   <!-- =========================================================
        VIEW 1: MARKETING & PRODUCT LANDING PAGE
@@ -34,9 +35,8 @@
         </nav>
 
         <div class="landing-nav-actions">
-          <button id="btnLandingTheme" class="btn btn-ghost btn-sm" type="button">Light Mode</button>
           <button id="btnNavLogin" class="btn btn-ghost btn-sm" type="button">Log In</button>
-          <button id="btnNavLaunch" class="btn btn-primary btn-sm" type="button">Launch Workbench &rarr;</button>
+          <button id="btnNavLaunch" class="btn btn-primary btn-sm btn-magnetic" type="button">Launch Workbench &rarr;</button>
         </div>
       </div>
     </header>
@@ -50,22 +50,22 @@
         </div>
         <div class="landing-container hero-grid">
           <div class="hero-copy">
-            <div class="hero-eyebrow">
+            <div class="hero-eyebrow hero-stagger-1">
               <span class="hero-dot"></span>
               <span>VIBE SE CODE BANAO, CHECK KARKE SHIP KARO.</span>
             </div>
-            <h1 class="hero-headline">
+            <h1 class="hero-headline hero-stagger-2">
               Ship AI-built sites without leaving the keys in the code.
             </h1>
-            <p class="hero-sub">
+            <p class="hero-sub hero-stagger-3">
               Static secret masking, unsafe default detection, <code>code_hygiene</code> idiomatic library advice,
               and before/after rescan verification inside an isolated workspace—with zero execution of untrusted code.
             </p>
-            <div class="hero-actions">
-              <button id="btnHeroStartScan" class="btn btn-primary" type="button">
+            <div class="hero-actions hero-stagger-4">
+              <button id="btnHeroStartScan" class="btn btn-primary btn-magnetic" type="button">
                 Start Free Scan
               </button>
-              <button id="btnHeroTrySample" class="btn btn-teal" type="button">
+              <button id="btnHeroTrySample" class="btn btn-teal btn-magnetic" type="button">
                 Try Vulnerable Sample
               </button>
             </div>
@@ -416,7 +416,6 @@
       <div class="auth-left">
         <div class="auth-top-bar">
           <button id="btnAuthBack" class="btn btn-ghost btn-sm" type="button">&larr; Back to Home</button>
-          <button id="btnAuthTheme" class="btn btn-ghost btn-sm" type="button">Light Mode</button>
         </div>
 
         <div class="auth-card">
@@ -541,9 +540,6 @@
         <button id="btnOpenPhases" class="btn btn-ghost btn-sm" type="button">
           System Gates
         </button>
-        <button id="btnThemeToggle" class="btn btn-ghost btn-sm" type="button" aria-label="Toggle color theme">
-          Light Mode
-        </button>
         <div class="user-menu">
           <div id="userAvatarInitials" class="user-avatar">GR</div>
           <span id="userDisplayName" class="user-name">Guest</span>
@@ -636,11 +632,17 @@
 
           <div id="uploadProgressWrap" class="progress-wrap hidden">
             <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary);">
-              <span id="uploadProgressLabel">Uploading archive...</span>
+              <span id="uploadProgressLabel">Initializing isolated pipeline...</span>
               <span id="uploadProgressPct" style="font-family: var(--font-mono);">0%</span>
             </div>
             <div class="progress-track">
               <div id="uploadProgressFill" class="progress-fill"></div>
+            </div>
+            <div id="scanPipelineSteps" class="scan-pipeline-telemetry">
+              <span class="pipe-step active" data-pipe="1">[1/4] Isolating workspace (0 executions)</span>
+              <span class="pipe-step" data-pipe="2">[2/4] Redacting secrets</span>
+              <span class="pipe-step" data-pipe="3">[3/4] Checking unsafe defaults &amp; code_hygiene</span>
+              <span class="pipe-step" data-pipe="4">[4/4] Compiling repair prompt</span>
             </div>
           </div>
 
@@ -1041,6 +1043,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=20261207d"></script>
+  <script src="/static/app.js?v=20261207e"></script>
 </body>
 </html>
