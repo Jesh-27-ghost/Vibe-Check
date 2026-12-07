@@ -2059,9 +2059,17 @@
       switchTab("compare");
     });
 
-    $("btnCopyPrompt").addEventListener("click", () =>
-      copyText($("txtRepairPrompt").value, "Repair prompt copied to clipboard.")
-    );
+    $("btnCopyPrompt").addEventListener("click", async () => {
+      await copyText($("txtRepairPrompt").value, "Repair prompt copied to clipboard.");
+      const btn = $("btnCopyPrompt");
+      const prev = btn.textContent;
+      btn.textContent = "Copied ✓";
+      btn.classList.add("badge-resolved");
+      setTimeout(() => {
+        btn.textContent = prev;
+        btn.classList.remove("badge-resolved");
+      }, 1800);
+    });
     $("btnToggleSelectAllProps").addEventListener("click", () => {
       const boxes = Array.from(document.querySelectorAll(".prop-check"));
       if (boxes.length === 0) return;
