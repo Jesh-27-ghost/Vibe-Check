@@ -207,31 +207,96 @@
     }
 
     function drawFrame(ts) {
-      const t = (ts || 0) * 0.00045;
+      const scrollBoost = (window.scrollY || 0) * 0.0014;
+      const t = (ts || 0) * 0.0005 + scrollBoost;
       ctx.clearRect(0, 0, width, height);
 
-      // Subtle 3D isometric obsidian wireframe prism on right half
       const cx = width * 0.72;
-      const cy = height * 0.46;
-      const rx = Math.min(width, height) * 0.24;
-      const ry = rx * 0.44;
-      const layers = 4;
+      const cy = height * 0.48;
+      const r = Math.min(width, height) * 0.22;
 
-      for (let i = 0; i < layers; i++) {
-        const phase = t + i * 0.55;
-        const yOff = (i - 1.5) * 34 + Math.sin(phase) * 7;
-        const scale = 1 - i * 0.1;
-        const a = rx * scale;
-        const b = ry * scale;
-
+      // Chaotic amber code filaments on left -> aligned crystalline beams on right
+      for (let i = -3; i <= 3; i++) {
+        const yBase = cy + i * 26;
         ctx.beginPath();
-        ctx.moveTo(cx, cy + yOff - b);
-        ctx.lineTo(cx + a, cy + yOff);
-        ctx.lineTo(cx, cy + yOff + b);
-        ctx.lineTo(cx - a, cy + yOff);
-        ctx.closePath();
-        ctx.strokeStyle = i === 1 ? "rgba(56, 189, 248, 0.26)" : "rgba(148, 163, 184, 0.14)";
+        for (let step = 0; step <= 14; step++) {
+          const frac = step / 14;
+          const x = cx - r * 1.9 + frac * (r * 1.9);
+          const chaos = (1 - frac) * Math.sin(t * 3.1 + i * 1.7 + step * 0.9) * 14;
+          if (step === 0) ctx.moveTo(x, yBase + chaos);
+          else ctx.lineTo(x, yBase + chaos);
+        }
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.24)";
         ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Aligned emerald / electric-blue laser output
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + i * 12);
+        ctx.lineTo(cx + r * 2.1, cy + i * 18);
+        ctx.strokeStyle = i % 2 === 0 ? "rgba(59, 130, 246, 0.34)" : "rgba(16, 185, 129, 0.28)";
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+      }
+
+      // 3D Octahedron Prism (smoked glass + brushed obsidian)
+      const cosY = Math.cos(t);
+      const sinY = Math.sin(t);
+      const cosX = Math.cos(0.45 + Math.sin(t * 0.7) * 0.12);
+      const sinX = Math.sin(0.45 + Math.sin(t * 0.7) * 0.12);
+
+      const rawVerts = [
+        [0, -1.25, 0],
+        [1, 0, 0],
+        [0, 0, 1],
+        [-1, 0, 0],
+        [0, 0, -1],
+        [0, 1.25, 0],
+      ];
+
+      const verts = rawVerts.map(([vx, vy, vz]) => {
+        const x1 = vx * cosY - vz * sinY;
+        const z1 = vx * sinY + vz * cosY;
+        const y2 = vy * cosX - z1 * sinX;
+        const z2 = vy * sinX + z1 * cosX;
+        const persp = 3.4 / (3.4 - z2);
+        return {
+          x: cx + x1 * r * persp,
+          y: cy + y2 * r * persp,
+          z: z2,
+        };
+      });
+
+      const faces = [
+        [0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1],
+        [5, 2, 1], [5, 3, 2], [5, 4, 3], [5, 1, 4],
+      ];
+
+      const sortedFaces = faces
+        .map((idxList, fIdx) => ({
+          idxList,
+          fIdx,
+          depth: idxList.reduce((acc, idx) => acc + verts[idx].z, 0) / 3,
+        }))
+        .sort((a, b) => a.depth - b.depth);
+
+      for (const face of sortedFaces) {
+        const [a, b, c] = face.idxList.map((idx) => verts[idx]);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.lineTo(c.x, c.y);
+        ctx.closePath();
+
+        const isFront = face.depth > 0;
+        ctx.fillStyle = isFront
+          ? face.fIdx % 2 === 0
+            ? "rgba(17, 24, 39, 0.72)"
+            : "rgba(15, 23, 42, 0.64)"
+          : "rgba(9, 10, 15, 0.52)";
+        ctx.fill();
+        ctx.strokeStyle = isFront ? "rgba(59, 130, 246, 0.55)" : "rgba(16, 185, 129, 0.25)";
+        ctx.lineWidth = isFront ? 1.25 : 0.8;
         ctx.stroke();
       }
 
@@ -337,9 +402,8 @@
       requestAnimationFrame(() => {
         ticking = false;
         const rect = track.getBoundingClientRect();
-        const startY = window.innerHeight * 0.72;
-        const endY = -rect.height * 0.25;
-        const progress = Math.max(0, Math.min(1, (startY - rect.top) / Math.max(1, startY - endY)));
+        const scrollable = Math.max(1, track.offsetHeight - window.innerHeight);
+        const progress = Math.max(0, Math.min(1, -rect.top / scrollable));
         const stageIdx = Math.min(STAGES.length - 1, Math.floor(progress * STAGES.length));
         setStage(stageIdx, Math.max(25, progress * 100));
       });

@@ -1253,27 +1253,32 @@ a {
   position: sticky;
   top: 0;
   z-index: 40;
-  height: 60px;
+  min-height: 60px;
   border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--bg-canvas) 82%, transparent);
-  backdrop-filter: blur(14px);
+  background: color-mix(in srgb, #06070A 84%, transparent);
+  backdrop-filter: blur(16px);
+}
+
+html[data-theme="light"] .landing-nav {
+  background: color-mix(in srgb, var(--bg-canvas) 88%, transparent);
 }
 
 .landing-nav-inner {
-  max-width: 1240px;
-  height: 100%;
+  max-width: 1280px;
+  min-height: 60px;
   margin: 0 auto;
-  padding: 0 28px;
+  padding: 0 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
 }
 
 .landing-links {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 20px;
+  flex-shrink: 0;
 }
 
 .landing-links a {
@@ -1281,6 +1286,7 @@ a {
   font-weight: 500;
   color: var(--text-secondary);
   text-decoration: none;
+  white-space: nowrap;
   transition: color 0.15s ease;
 }
 
@@ -1292,9 +1298,10 @@ a {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
-@media (max-width: 880px) {
+@media (max-width: 980px) {
   .landing-links {
     display: none;
   }
@@ -2124,7 +2131,7 @@ a {
 .obsidian-hero {
   position: relative;
   overflow: hidden;
-  background: #090A0F;
+  background: #06070A;
 }
 
 html[data-theme="light"] .obsidian-hero {
@@ -2137,6 +2144,56 @@ html[data-theme="light"] .obsidian-hero {
   pointer-events: none;
   z-index: 0;
   overflow: hidden;
+}
+
+.obsidian-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 72% 45%, transparent 18%, rgba(6, 7, 10, 0.72) 72%, #06070A 100%);
+  pointer-events: none;
+}
+
+.glass-terminal {
+  position: relative;
+  overflow: hidden;
+  background: rgba(11, 13, 19, 0.84) !important;
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(59, 130, 246, 0.25) !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(16, 185, 129, 0.08);
+}
+
+html[data-theme="light"] .glass-terminal {
+  background: rgba(255, 255, 255, 0.92) !important;
+}
+
+.terminal-glow-beam {
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #3B82F6, #10B981, transparent);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.terminal-scan-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 44px;
+  background: linear-gradient(180deg, transparent, rgba(59, 130, 246, 0.08), transparent);
+  animation: termSweep 3.8s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+
+@keyframes termSweep {
+  0% { transform: translateY(-48px); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(320px); opacity: 0; }
 }
 
 .obsidian-svg-fallback {
@@ -2167,10 +2224,11 @@ html[data-theme="light"] .obsidian-backdrop {
 
 .scroll-choreography-track {
   position: relative;
-  padding: 72px 0;
+  min-height: 220vh;
+  padding: 64px 0;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
-  background: #090A0F;
+  background: #06070A;
 }
 
 html[data-theme="light"] .scroll-choreography-track {
@@ -2178,7 +2236,8 @@ html[data-theme="light"] .scroll-choreography-track {
 }
 
 .scroll-choreography-sticky {
-  position: relative;
+  position: sticky;
+  top: 72px;
 }
 
 .choreo-grid {
